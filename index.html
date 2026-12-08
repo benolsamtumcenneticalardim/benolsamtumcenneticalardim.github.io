@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fbf8f1">
 <title>şiirler</title>
 <meta name="description" content="şiirler">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#ffffff; --ink:#0b0b0c; --soft:#3a3a3d; --muted:#8a8a8f; --line:#e7e7e9;
+    --bg:#fbf8f1; --ink:#0b0b0c; --soft:#3a3a3d; --muted:#8a8a8f; --line:#e9e3d7;
     --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --serif:"Newsreader",Georgia,serif;
     --safe-b:env(safe-area-inset-bottom,0px);
@@ -64,10 +64,10 @@
   .fab[hidden]{display:none!important}
 
   /* pencereler */
-  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(251,248,241,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .veil.open{display:flex;animation:fade .2s ease both}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .box{background:#fff;width:100%;max-width:600px;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--ink);padding:30px;box-shadow:12px 12px 0 var(--ink)}
+  .box{background:var(--bg);width:100%;max-width:600px;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--ink);padding:30px;box-shadow:12px 12px 0 var(--ink)}
   .box h3{margin:0 0 6px;font-weight:800;font-size:24px;letter-spacing:-.02em;text-transform:uppercase}
   .box .lead{color:var(--muted);font-size:14px;margin:0 0 6px}
   .box label{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px}
@@ -100,7 +100,7 @@
     .post .ph{margin:0 -22px 26px;width:calc(100% + 44px);max-width:none}
     .fab{display:flex}
     .top .newchip{display:none}
-    #postVeil{padding:0;align-items:stretch;background:#fff}
+    #postVeil{padding:0;align-items:stretch;background:var(--bg)}
     #postVeil .box{max-width:none;max-height:none;height:100dvh;border:0;box-shadow:none;display:flex;flex-direction:column;padding:14px 22px calc(14px + var(--safe-b))}
     #postVeil form{display:flex;flex-direction:column;flex:1;min-height:0}
     #postVeil textarea.field{flex:1;min-height:160px}
