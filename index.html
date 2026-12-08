@@ -25,9 +25,19 @@
   ::selection{background:#0b0b0c;color:#fff}
 
   /* üst */
-  .bar{max-width:760px;margin:0 auto;display:flex;justify-content:flex-end;align-items:center;padding:22px 28px 0;height:64px}
+  .bar{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;gap:24px;align-items:center;padding:22px 28px 0;height:64px}
+  .search{flex:1;min-width:0;max-width:340px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);transition:border-color .2s}
+  .search:focus-within{border-color:var(--ink)}
+  .search svg{width:16px;height:16px;flex:none;color:var(--muted)}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:none;padding:9px 0;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none;border-radius:0}
+  .search input::placeholder{color:var(--muted)}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none}
+  .search .x{background:none;border:0;padding:4px;cursor:pointer;color:var(--muted);font-size:20px;line-height:1;display:none}
+  .search.has .x{display:block}
+  mark{background:#f3e3a6;color:inherit;padding:0 .05em;border-radius:2px}
+  .count{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:-40px 0 40px}
   .logo{display:none}
-  .top{display:flex;gap:22px;align-items:center}
+  .top{display:flex;gap:22px;align-items:center;flex:none}
   .chip{background:none;border:0;padding:6px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   .chip:hover{color:var(--ink)}
   .chip.solid{color:var(--ink)}
@@ -55,7 +65,7 @@
   .act.danger{color:#d4282d}
 
   .empty{padding:14vh 0;color:var(--muted)}
-  .empty p{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.025em;text-transform:uppercase;color:var(--line);margin:0 0 28px;line-height:1.1}
+  .empty p{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.025em;text-transform:uppercase;color:#c9c1b2;margin:0 0 28px;line-height:1.1}
   .bigbtn{background:var(--ink);color:#fff;border:0;padding:15px 26px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 
   .fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));z-index:10;width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 8px 24px -6px rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
@@ -91,7 +101,8 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   @media (max-width:640px){
-    .bar{padding:14px 22px 0;height:52px}
+    .bar{padding:14px 22px 0;height:56px;gap:18px}
+    .count{margin:-20px 0 30px}
     main{padding:40px 22px calc(110px + var(--safe-b))}
     .post{padding-bottom:44px;margin-bottom:44px}
     .post h2::after{margin:16px 0 22px;width:44px}
@@ -114,7 +125,14 @@
 </head>
 <body>
 
-<header class="bar"><a href="./" class="logo" aria-label="ana sayfa"></a><div class="top" id="top"></div></header>
+<header class="bar">
+  <label class="search" id="searchBox">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="q" placeholder="Ara" autocomplete="off" enterkeyhint="search" aria-label="şiirlerde ara">
+    <button type="button" class="x" id="qx" aria-label="temizle">×</button>
+  </label>
+  <div class="top" id="top"></div>
+</header>
 
 <main><div class="feed" id="feed"></div></main>
 
@@ -271,7 +289,17 @@
     if (s < 7*86400) return Math.floor(s/86400) + ' gün önce';
     return d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'});
   }
-  const poemHtml = text => text.split('\n').map(l => l.trim() ? `<span class="ln">${esc(l)}</span>` : '<span class="gap"></span>').join('');
+  // arama: Türkçe harf farkı gözetmeden (şiir = siir)
+  const TR = {'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'};
+  const norm = s => Array.from(s).map(ch => { const l = ch.toLocaleLowerCase('tr'); return l.length === 1 ? (TR[l] || l) : ch; }).join('');
+  let query = '';
+  function hl(s){
+    if (!query) return esc(s);
+    const n = norm(s); let out = '', i = 0, k;
+    while ((k = n.indexOf(query, i)) !== -1){ out += esc(s.slice(i, k)) + '<mark>' + esc(s.slice(k, k + query.length)) + '</mark>'; i = k + query.length; }
+    return out + esc(s.slice(i));
+  }
+  const poemHtml = text => text.split('\n').map(l => l.trim() ? `<span class="ln">${hl(l)}</span>` : '<span class="gap"></span>').join('');
 
   function renderTop(){
     const top = $('top');
@@ -292,11 +320,13 @@
       return;
     }
     const fmt = iso => new Date(iso).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
-    feed.innerHTML = posts.map((p, i) => {
-      const long = p.text.split('\n').length > 16 || p.text.length > 700;
+    const list = query ? posts.filter(p => norm((p.title || '') + '\n' + p.text).includes(query)) : posts;
+    if (query && !list.length){ feed.innerHTML = `<div class="empty"><p>Sonuç yok</p></div>`; return; }
+    feed.innerHTML = (query ? `<div class="count">${list.length} şiir bulundu</div>` : '') + list.map((p, i) => {
+      const long = !query && (p.text.split('\n').length > 16 || p.text.length > 700);
       return `
       <article class="post" id="p-${esc(p.id)}" style="animation-delay:${Math.min(i,6)*60}ms">
-        ${p.title ? `<h2>${esc(p.title)}</h2>` : ''}
+        ${p.title ? `<h2>${hl(p.title)}</h2>` : ''}
         ${p.image ? `<img class="ph" src="${esc(p._localImg || p.image)}" alt="" loading="lazy">` : ''}
         <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
         ${long ? `<button class="more" data-more>Devamını oku</button>` : ''}
@@ -333,6 +363,13 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.veil.open').forEach(v => close(v.id)); });
   $('fab').onclick = () => openPost();
+  let qT;
+  $('q').addEventListener('input', () => {
+    $('searchBox').classList.toggle('has', !!$('q').value);
+    clearTimeout(qT); qT = setTimeout(() => { query = norm($('q').value.trim()); render(); }, 120);
+  });
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter') $('q').blur(); });
+  $('qx').onclick = () => { $('q').value = ''; $('searchBox').classList.remove('has'); query = ''; render(); };
 
   // --- giriş / çıkış ---
   $('loginForm').onsubmit = async e => {
