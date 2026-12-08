@@ -2,111 +2,199 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ece0">
 <title>şiirler</title>
 <meta name="description" content="şiirler">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Spectral:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#f6f1e7; --card:#fbf8f2; --ink:#2a2521; --muted:#8a8076; --line:#e4dccd; --accent:#8c3b2e;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --paper:#1b1917; --card:#23201d; --ink:#ece5d8; --muted:#9b9186; --line:#36312c; --accent:#d58a74; }
+    --paper:#f3ece0; --sheet:#fbf7ef; --ink:#2b2420; --soft:#5d524a; --muted:#9a8d80;
+    --line:#e2d7c5; --accent:#9b3d2c; --accent-soft:#f1dfd6;
+    --shadow:0 1px 2px rgba(60,40,20,.06), 0 12px 40px -18px rgba(60,40,20,.28);
+    --poem:"Spectral", Georgia, serif; --display:"Cormorant Garamond", Georgia, serif;
+    --safe-b:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
   html,body{margin:0}
-  body{background:var(--paper);color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  body{
+    min-height:100vh;min-height:100dvh;background:var(--paper);color:var(--ink);
+    font-family:var(--poem);font-weight:300;font-size:18px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,250,240,.9), transparent 70%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
   button,input,textarea{font:inherit;color:inherit}
-  .top{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;gap:18px;align-items:center;padding:14px 22px;background:linear-gradient(var(--paper) 70%,transparent)}
-  .link{background:none;border:0;padding:4px 2px;cursor:pointer;color:var(--muted);font-size:17px;letter-spacing:.04em;font-style:italic}
-  .link:hover{color:var(--accent)}
-  .btn{background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:8px 20px;cursor:pointer;font-size:17px;letter-spacing:.03em}
-  .btn:hover{background:var(--accent)}
-  .btn[disabled]{opacity:.5;cursor:wait}
-  main{max-width:620px;margin:0 auto;padding:30px 20px 120px}
-  .feed{display:flex;flex-direction:column;gap:64px}
-  .post{position:relative}
-  .post img{display:block;width:100%;border-radius:4px;margin-bottom:26px;background:var(--line)}
-  .post h2{font-weight:500;font-size:28px;margin:0 0 14px;letter-spacing:.01em}
-  .poem{white-space:pre-wrap;font-size:22px;line-height:1.7;margin:0}
-  .meta{display:flex;gap:16px;align-items:center;margin-top:22px;color:var(--muted);font-size:15px;font-style:italic}
-  .meta .link{font-size:15px}
-  .sep{text-align:center;color:var(--line);font-size:22px;letter-spacing:.6em;user-select:none}
-  .empty{text-align:center;color:var(--muted);font-style:italic;margin-top:30vh}
-  .pending{opacity:.55}
-  /* modal */
-  .veil{position:fixed;inset:0;background:rgba(20,16,12,.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:20;overflow:auto}
-  .veil.open{display:flex}
-  .box{background:var(--card);width:100%;max-width:560px;border-radius:10px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
-  .box h3{margin:0 0 18px;font-weight:500;font-size:24px}
-  .box label{display:block;font-size:15px;color:var(--muted);margin:14px 0 6px;font-style:italic}
-  .box input[type=text],.box input[type=password],.box textarea{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:19px;outline:none}
-  .box input:focus,.box textarea:focus{border-color:var(--accent)}
-  .box textarea{min-height:280px;resize:vertical;line-height:1.6;font-size:20px}
-  .row{display:flex;justify-content:flex-end;gap:14px;align-items:center;margin-top:22px}
-  .msg{font-size:15px;color:var(--accent);margin-top:12px;min-height:1em;font-style:italic}
-  .hint{font-size:15px;color:var(--muted);margin-top:8px}
-  .preview{max-width:100%;max-height:200px;border-radius:4px;margin-top:10px;display:none}
-  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:999px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}
-  .toast.show{opacity:1}
+  button{-webkit-tap-highlight-color:transparent}
+  ::selection{background:var(--accent-soft)}
+
+  /* üst çubuk */
+  .top{position:absolute;top:0;right:0;z-index:10;display:flex;gap:6px;align-items:center;padding:14px 16px}
+  .chip{background:rgba(251,247,239,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;color:var(--soft);font-family:var(--display);font-style:italic;font-size:17px;line-height:1;transition:color .2s,border-color .2s}
+  .chip:hover{color:var(--accent);border-color:var(--accent)}
+  .chip.solid{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+  .chip.solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* baş süs */
+  .mast{display:flex;justify-content:center;padding:84px 0 46px}
+  .mast svg{width:120px;height:24px;color:var(--accent);opacity:.75}
+
+  main{max-width:640px;margin:0 auto;padding:0 18px calc(120px + var(--safe-b))}
+  .feed{display:flex;flex-direction:column;gap:34px}
+
+  /* şiir kartı */
+  .post{background:var(--sheet);border-radius:3px;box-shadow:var(--shadow);overflow:hidden;position:relative;
+        animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+  .post::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--accent-soft),transparent)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .post .ph{display:block;width:100%;max-height:78vh;object-fit:cover;background:var(--line)}
+  .body{padding:44px clamp(26px,7vw,64px) 30px}
+  .num{font-family:var(--display);font-style:italic;color:var(--muted);font-size:16px;letter-spacing:.05em;margin-bottom:18px}
+  .post h2{font-family:var(--display);font-weight:500;font-size:clamp(28px,6.5vw,36px);line-height:1.15;margin:0 0 22px;letter-spacing:.005em}
+  .poem{overflow-wrap:break-word;font-size:clamp(18px,4.6vw,20.5px);line-height:1.85;margin:0;color:var(--ink)}
+  .poem .ln{display:block;padding-left:1.4em;text-indent:-1.4em;min-height:1.85em}
+  .foot{display:flex;align-items:center;gap:4px;margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+  .foot .date{font-style:italic;margin-right:auto}
+  .act{background:none;border:0;padding:8px 10px;margin:-8px 0;cursor:pointer;color:var(--muted);font-size:15px;font-style:italic;border-radius:6px}
+  .act:hover{color:var(--accent);background:var(--accent-soft)}
+  .act.danger{color:var(--accent)}
+
+  .empty{text-align:center;padding:12vh 20px;color:var(--muted)}
+  .empty p{font-family:var(--display);font-style:italic;font-size:24px;margin:0 0 26px}
+  .bigbtn{background:var(--ink);color:var(--sheet);border:0;border-radius:999px;padding:14px 30px;font-family:var(--display);font-style:italic;font-size:21px;cursor:pointer}
+  .bigbtn:hover{background:var(--accent)}
+  .end{text-align:center;color:var(--line);font-size:20px;letter-spacing:.5em;padding:40px 0 0}
+
+  /* telefonda + düğmesi */
+  .fab{position:fixed;right:20px;bottom:calc(22px + var(--safe-b));z-index:10;width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--sheet);font-size:32px;line-height:1;cursor:pointer;box-shadow:0 10px 30px -8px rgba(40,25,15,.55);display:none;align-items:center;justify-content:center}
+  .fab:active{transform:scale(.94)}
+  .fab[hidden]{display:none!important}
+
+  /* pencereler */
+  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(43,36,32,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .veil.open{display:flex;animation:fade .2s ease both}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .box{background:var(--sheet);width:100%;max-width:560px;max-height:calc(100dvh - 40px);overflow:auto;border-radius:6px;padding:30px 30px 24px;box-shadow:0 30px 80px -20px rgba(30,20,10,.5)}
+  .box h3{margin:0 0 6px;font-family:var(--display);font-weight:500;font-size:30px}
+  .box .lead{color:var(--muted);font-size:15px;margin:0 0 8px;font-style:italic}
+  .box label{display:block;font-size:14px;color:var(--muted);margin:18px 0 6px;letter-spacing:.04em}
+  .field{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 2px;font-size:18px;outline:none;border-radius:0}
+  .field:focus{border-color:var(--accent)}
+  .title-in{font-family:var(--display);font-size:26px;font-weight:500}
+  textarea.field{min-height:300px;resize:vertical;line-height:1.85;font-size:18px;border:1px solid var(--line);border-radius:4px;padding:14px 16px;background:rgba(243,236,224,.4)}
+  .photo{display:flex;align-items:center;gap:12px;margin-top:16px}
+  .photo input{display:none}
+  .photo .pick{border:1px dashed var(--muted);border-radius:999px;padding:8px 18px;cursor:pointer;color:var(--soft);font-style:italic;font-size:16px;background:none}
+  .photo .pick:hover{border-color:var(--accent);color:var(--accent)}
+  .photo img{height:54px;width:54px;object-fit:cover;border-radius:4px;display:none}
+  .photo .rm{display:none}
+  .msg{font-size:15px;color:var(--accent);margin-top:14px;min-height:1.2em;font-style:italic}
+  .row{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:16px}
+  .ghost{background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--muted);font-style:italic;font-size:17px}
+  .ghost:hover{color:var(--ink)}
+  .go{background:var(--ink);color:var(--sheet);border:0;border-radius:999px;padding:11px 28px;cursor:pointer;font-size:17px}
+  .go:hover{background:var(--accent)}
+  .go[disabled]{opacity:.5;cursor:wait}
+
+  .toast{position:fixed;left:50%;bottom:calc(28px + var(--safe-b));transform:translate(-50%,10px);background:var(--ink);color:var(--sheet);padding:11px 22px;border-radius:999px;font-size:16px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:40;max-width:calc(100vw - 40px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* telefon */
+  @media (max-width:640px){
+    body{font-size:17px}
+    .mast{padding:70px 0 30px}
+    main{padding:0 10px calc(110px + var(--safe-b))}
+    .feed{gap:22px}
+    .body{padding:32px 22px 20px}
+    .fab{display:flex}
+    .top .newchip{display:none}
+    /* yazma ekranı tam sayfa */
+    #postVeil{padding:0;align-items:stretch}
+    #postVeil .box{max-width:none;max-height:none;height:100dvh;border-radius:0;display:flex;flex-direction:column;padding:16px 20px calc(16px + var(--safe-b))}
+    #postVeil form{display:flex;flex-direction:column;flex:1;min-height:0}
+    #postVeil textarea.field{flex:1;min-height:160px;border:0;background:none;padding:10px 2px}
+    #postVeil .row{order:-1;margin:0 0 6px;justify-content:space-between}
+    #postVeil h3{display:none}
+    #loginVeil,#setupVeil{align-items:flex-end;padding:0}
+    #loginVeil .box,#setupVeil .box{border-radius:14px 14px 0 0;padding-bottom:calc(24px + var(--safe-b));max-height:92dvh}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <div class="top" id="top"></div>
+
+<div class="mast" aria-hidden="true">
+  <svg viewBox="0 0 120 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+    <path d="M2 12 H44"/><path d="M76 12 H118"/>
+    <path d="M60 3 C64 8 64 16 60 21 C56 16 56 8 60 3 Z"/>
+    <path d="M50 12 C53 9 56 10 57 12 C56 14 53 15 50 12 Z"/>
+    <path d="M70 12 C67 9 64 10 63 12 C64 14 67 15 70 12 Z"/>
+  </svg>
+</div>
+
 <main><div class="feed" id="feed"></div></main>
+
+<button class="fab" id="fab" aria-label="yeni şiir" hidden>+</button>
 
 <!-- giriş -->
 <div class="veil" id="loginVeil">
   <form class="box" id="loginForm" autocomplete="on">
     <h3>Giriş</h3>
     <input type="text" name="username" autocomplete="username" value="ben" hidden>
-    <label for="loginPw">Şifre</label>
-    <input type="password" id="loginPw" autocomplete="current-password" required>
+    <label for="loginPw">şifre</label>
+    <input class="field" type="password" id="loginPw" autocomplete="current-password" required>
     <div class="msg" id="loginMsg"></div>
     <div class="row">
-      <button type="button" class="link" data-close>vazgeç</button>
-      <button class="btn" id="loginBtn">Giriş</button>
+      <button type="button" class="ghost" data-close>vazgeç</button>
+      <button class="go" id="loginBtn">Giriş</button>
     </div>
   </form>
 </div>
 
 <!-- yeni / düzenle -->
 <div class="veil" id="postVeil">
-  <form class="box" id="postForm">
-    <h3 id="postHead">Yeni şiir</h3>
-    <label for="pTitle">Başlık (isteğe bağlı)</label>
-    <input type="text" id="pTitle">
-    <label for="pText">Şiir</label>
-    <textarea id="pText" required></textarea>
-    <label for="pImg">Fotoğraf (isteğe bağlı)</label>
-    <input type="file" id="pImg" accept="image/*">
-    <img class="preview" id="pPrev" alt="">
-    <div class="msg" id="postMsg"></div>
-    <div class="row">
-      <button type="button" class="link" data-close>vazgeç</button>
-      <button class="btn" id="postBtn">Paylaş</button>
-    </div>
-  </form>
+  <div class="box">
+    <form id="postForm">
+      <div class="row">
+        <button type="button" class="ghost" data-close>vazgeç</button>
+        <button class="go" id="postBtn">Paylaş</button>
+      </div>
+      <h3 id="postHead">Yeni şiir</h3>
+      <input class="field title-in" type="text" id="pTitle" placeholder="başlık (isteğe bağlı)" autocomplete="off">
+      <label for="pText" style="position:absolute;left:-9999px">şiir</label>
+      <textarea class="field" id="pText" placeholder="şiirini yaz…" required style="margin-top:14px"></textarea>
+      <div class="photo">
+        <input type="file" id="pImg" accept="image/*">
+        <button type="button" class="pick" id="pPick">+ fotoğraf ekle</button>
+        <img id="pPrev" alt="">
+        <button type="button" class="ghost rm" id="pRm">kaldır</button>
+      </div>
+      <div class="msg" id="postMsg"></div>
+    </form>
+  </div>
 </div>
 
 <!-- ilk kurulum: #kurulum -->
 <div class="veil" id="setupVeil">
   <form class="box" id="setupForm">
     <h3>İlk kurulum</h3>
-    <div class="hint">Bu bir kez yapılır. GitHub'dan aldığın anahtar, seçtiğin şifreyle kilitlenip siteye kaydedilir. Sonra her cihazda yalnızca şifreyle girersin.</div>
+    <p class="lead">Bir kez yapılır. GitHub anahtarı seçtiğin şifreyle kilitlenip siteye kaydedilir; sonra her cihazda yalnızca şifreyle girersin.</p>
     <label for="sToken">GitHub anahtarı (github_pat_ ile başlar)</label>
-    <input type="password" id="sToken" required>
-    <label for="sPw1">Şifre (en az 12 karakter)</label>
-    <input type="password" id="sPw1" autocomplete="new-password" required minlength="12">
-    <label for="sPw2">Şifre tekrar</label>
-    <input type="password" id="sPw2" autocomplete="new-password" required minlength="12">
+    <input class="field" type="password" id="sToken" required>
+    <label for="sPw1">şifre (en az 12 karakter)</label>
+    <input class="field" type="password" id="sPw1" autocomplete="new-password" required minlength="12">
+    <label for="sPw2">şifre tekrar</label>
+    <input class="field" type="password" id="sPw2" autocomplete="new-password" required minlength="12">
     <div class="msg" id="setupMsg"></div>
     <div class="row">
-      <button type="button" class="link" data-close>vazgeç</button>
-      <button class="btn" id="setupBtn">Kaydet</button>
+      <button type="button" class="ghost" data-close>vazgeç</button>
+      <button class="go" id="setupBtn">Kaydet</button>
     </div>
   </form>
 </div>
@@ -134,7 +222,7 @@
   let editingId = null;
 
   const $ = id => document.getElementById(id);
-  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   // --- base64 yardımcıları ---
   const b64FromBytes = bytes => { let s=''; const b=new Uint8Array(bytes); for (let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); };
@@ -144,9 +232,9 @@
 
   // --- şifreleme (anahtar şifreyle kilitlenir) ---
   const ITER = 600000;
-  async function deriveKey(pw, salt){
+  async function deriveKey(pw, salt, iter=ITER){
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+    return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
   }
   async function lock(secret, pw){
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -155,7 +243,7 @@
     return {v:1, iter:ITER, salt:b64FromBytes(salt), iv:b64FromBytes(iv), ct:b64FromBytes(ct)};
   }
   async function unlock(blob, pw){
-    const key = await deriveKey(pw, bytesFromB64(blob.salt));
+    const key = await deriveKey(pw, bytesFromB64(blob.salt), blob.iter || ITER);
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytesFromB64(blob.iv)}, key, bytesFromB64(blob.ct));
     return new TextDecoder().decode(pt);
   }
@@ -177,7 +265,6 @@
   async function writeJson(path, obj, message, sha, tok){
     return writeFile(path, b64FromText(JSON.stringify(obj, null, 2) + '\n'), message, sha, tok);
   }
-  // posts.json'u en güncel haliyle oku, değiştir, yaz (çakışmada bir kez daha dene)
   async function updatePosts(mutate, message){
     for (let i=0;i<3;i++){
       const {data, sha} = await readJson('posts.json');
@@ -195,25 +282,40 @@
   function renderTop(){
     const top = $('top');
     top.innerHTML = token
-      ? `<button class="btn" id="newBtn">yeni şiir</button><button class="link" id="outBtn">çıkış</button>`
-      : `<button class="link" id="inBtn">giriş</button>`;
+      ? `<button class="chip solid newchip" id="newBtn">yeni şiir</button><button class="chip" id="outBtn">çıkış</button>`
+      : `<button class="chip" id="inBtn">giriş</button>`;
     if (token){ $('newBtn').onclick = () => openPost(); $('outBtn').onclick = logout; }
     else $('inBtn').onclick = () => open('loginVeil', 'loginPw');
+    $('fab').hidden = !token;
   }
 
   function render(){
     const feed = $('feed');
-    if (!posts.length){ feed.innerHTML = `<div class="empty">${token ? 'İlk şiirini paylaş.' : ''}</div>`; return; }
+    if (!posts.length){
+      feed.innerHTML = token
+        ? `<div class="empty"><p>Burası henüz boş.</p><button class="bigbtn" data-new>ilk şiirini yaz</button></div>`
+        : `<div class="empty"><p>yakında…</p></div>`;
+      return;
+    }
+    const total = posts.length;
     feed.innerHTML = posts.map((p, i) => `
-      ${i ? '<div class="sep">· · ·</div>' : ''}
-      <article class="post${p._pending ? ' pending' : ''}" id="p-${esc(p.id)}">
-        ${p.image ? `<img src="${esc(p._localImg || p.image)}" alt="" loading="lazy">` : ''}
-        ${p.title ? `<h2>${esc(p.title)}</h2>` : ''}
-        <p class="poem">${esc(p.text)}</p>
-        <div class="meta"><span>${fmtDate(p.date)}</span>
-          ${token && !p._pending ? `<button class="link" data-edit="${esc(p.id)}">düzenle</button><button class="link" data-del="${esc(p.id)}">sil</button>` : ''}
+      <article class="post" id="p-${esc(p.id)}" style="animation-delay:${Math.min(i,6)*70}ms">
+        ${p.image ? `<img class="ph" src="${esc(p._localImg || p.image)}" alt="" loading="lazy">` : ''}
+        <div class="body">
+          <div class="num">№ ${total - i}</div>
+          ${p.title ? `<h2>${esc(p.title)}</h2>` : ''}
+          <p class="poem">${p.text.split('\n').map(l => `<span class="ln">${esc(l) || '&nbsp;'}</span>`).join('')}</p>
+          <div class="foot">
+            <span class="date">${fmtDate(p.date)}</span>
+            <button class="act" data-share="${esc(p.id)}">paylaş</button>
+            ${token ? `<button class="act" data-edit="${esc(p.id)}">düzenle</button><button class="act" data-del="${esc(p.id)}">sil</button>` : ''}
+          </div>
         </div>
-      </article>`).join('');
+      </article>`).join('') + `<div class="end" aria-hidden="true">· · ·</div>`;
+    if (location.hash.startsWith('#p-') && !render._jumped){
+      const el = document.getElementById(location.hash.slice(1));
+      if (el){ render._jumped = true; setTimeout(()=>el.scrollIntoView({behavior:'smooth', block:'start'}), 200); }
+    }
   }
 
   async function load(){
@@ -228,13 +330,14 @@
   }
 
   // --- pencereler ---
-  function open(id, focus){ $(id).classList.add('open'); if (focus) setTimeout(()=>$(focus).focus(), 30); }
-  function close(id){ $(id).classList.remove('open'); }
+  function open(id, focus){ $(id).classList.add('open'); document.body.style.overflow='hidden'; if (focus && matchMedia('(min-width:641px)').matches) setTimeout(()=>$(focus).focus(), 30); }
+  function close(id){ $(id).classList.remove('open'); if (!document.querySelector('.veil.open')) document.body.style.overflow=''; }
   document.querySelectorAll('.veil').forEach(v => {
     v.addEventListener('mousedown', e => { if (e.target === v) close(v.id); });
     v.querySelectorAll('[data-close]').forEach(b => b.onclick = () => close(v.id));
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.veil.open').forEach(v => close(v.id)); });
+  $('fab').onclick = () => openPost();
 
   // --- giriş / çıkış ---
   $('loginForm').onsubmit = async e => {
@@ -261,7 +364,7 @@
     if (p1 !== p2){ msg.textContent = 'Şifreler aynı değil.'; return; }
     btn.disabled = true; msg.textContent = 'anahtar deneniyor…';
     try {
-      const probe = await gh('', {}, tok); // depoya erişim var mı
+      const probe = await gh('', {}, tok);
       if (!probe) throw new Error('Anahtar bu siteye erişemiyor.');
       msg.textContent = 'kilitleniyor…';
       const blob = await lock(tok, p1);
@@ -279,21 +382,19 @@
   };
 
   // --- yeni / düzenle ---
-  let imgFile = null;
-  $('pImg').onchange = () => {
-    imgFile = $('pImg').files[0] || null;
-    const pv = $('pPrev');
-    if (imgFile){ pv.src = URL.createObjectURL(imgFile); pv.style.display = 'block'; } else pv.style.display = 'none';
-  };
+  let imgFile = null, dropImg = false;
+  const showPrev = src => { const pv=$('pPrev'); if (src){ pv.src=src; pv.style.display='block'; $('pRm').style.display='inline-block'; $('pPick').textContent='değiştir'; } else { pv.style.display='none'; $('pRm').style.display='none'; $('pPick').textContent='+ fotoğraf ekle'; } };
+  $('pPick').onclick = () => $('pImg').click();
+  $('pImg').onchange = () => { imgFile = $('pImg').files[0] || null; if (imgFile){ dropImg=false; showPrev(URL.createObjectURL(imgFile)); } };
+  $('pRm').onclick = () => { imgFile=null; dropImg=true; $('pImg').value=''; showPrev(null); };
   function openPost(p){
-    editingId = p ? p.id : null; imgFile = null; $('pImg').value=''; $('pPrev').style.display='none';
+    editingId = p ? p.id : null; imgFile = null; dropImg = false; $('pImg').value='';
     $('postHead').textContent = p ? 'Şiiri düzenle' : 'Yeni şiir';
     $('postBtn').textContent = p ? 'Kaydet' : 'Paylaş';
     $('pTitle').value = p ? (p.title||'') : ''; $('pText').value = p ? p.text : ''; $('postMsg').textContent='';
-    if (p && p.image){ $('pPrev').src = p.image; $('pPrev').style.display='block'; }
+    showPrev(p && p.image ? p.image : null);
     open('postVeil', 'pText');
   }
-  // fotoğrafı küçült (en fazla 1600px, jpeg)
   function shrink(file){
     return new Promise((res, rej) => {
       const img = new Image(); img.onload = () => {
@@ -307,7 +408,7 @@
   $('postForm').onsubmit = async e => {
     e.preventDefault();
     const text = $('pText').value.replace(/\s+$/,''), title = $('pTitle').value.trim();
-    if (!text.trim()) return;
+    if (!text.trim()){ $('postMsg').textContent = 'Şiir boş olamaz.'; return; }
     const btn = $('postBtn'), msg = $('postMsg'); btn.disabled = true; msg.textContent = 'kaydediliyor…';
     try {
       const id = editingId || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
@@ -319,27 +420,42 @@
         await writeFile(image, b64FromBytes(await blob.arrayBuffer()), 'Fotoğraf: ' + (title || id));
       }
       msg.textContent = 'kaydediliyor…';
+      const label = (title || text.split('\n')[0]).slice(0,60);
       if (editingId){
-        posts = await updatePosts(list => list.map(p => p.id === id ? {...p, title, text, ...(image ? {image} : {})} : p), 'Düzenlendi: ' + (title || text.split('\n')[0]).slice(0,60));
+        posts = await updatePosts(list => list.map(p => {
+          if (p.id !== id) return p;
+          const n = {...p, title, text};
+          if (image) n.image = image; else if (dropImg) delete n.image;
+          return n;
+        }), 'Düzenlendi: ' + label);
       } else {
         const post = {id, date:new Date().toISOString(), title, text, ...(image ? {image} : {})};
-        posts = await updatePosts(list => [post, ...list], 'Yeni şiir: ' + (title || text.split('\n')[0]).slice(0,60));
+        posts = await updatePosts(list => [post, ...list], 'Yeni şiir: ' + label);
       }
       if (localImg) posts = posts.map(p => p.id === id ? {...p, _localImg: localImg} : p);
-      close('postVeil'); render();
-      toast(editingId ? 'Kaydedildi.' : 'Paylaşıldı. Herkese 1-2 dakika içinde görünür.');
+      close('postVeil'); render(); window.scrollTo({top:0, behavior:'smooth'});
+      toast(editingId ? 'Kaydedildi.' : 'Paylaşıldı. Herkese 1-2 dakikada görünür.');
     } catch(err){
       msg.textContent = err.status === 401 ? 'Oturum geçersiz; çıkış yapıp tekrar gir.' : (err.message || 'Bir sorun oldu.');
     } finally { btn.disabled = false; }
   };
 
-  // --- düzenle / sil tıklamaları ---
+  // --- kart tıklamaları ---
   $('feed').addEventListener('click', async e => {
-    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
-    if (ed){ openPost(posts.find(p => p.id === ed.dataset.edit)); }
+    if (e.target.closest('[data-new]')) return openPost();
+    const sh = e.target.closest('[data-share]'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (sh){
+      const p = posts.find(x => x.id === sh.dataset.share);
+      const url = location.origin + location.pathname + '#p-' + p.id;
+      try {
+        if (navigator.share) await navigator.share({title: p.title || 'şiir', url});
+        else { await navigator.clipboard.writeText(url); toast('Bağlantı kopyalandı.'); }
+      } catch(_){}
+    }
+    if (ed) openPost(posts.find(p => p.id === ed.dataset.edit));
     if (del){
       const id = del.dataset.del;
-      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.textContent='emin misin? sil'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.textContent='sil'; } }, 4000); return; }
+      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.classList.add('danger'); del.textContent='emin misin?'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.classList.remove('danger'); del.textContent='sil'; } }, 4000); return; }
       del.textContent = 'siliniyor…';
       try {
         const gone = posts.find(p => p.id === id);
