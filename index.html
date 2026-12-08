@@ -3,144 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3ece0">
+<meta name="theme-color" content="#ffffff">
 <title>şiirler</title>
 <meta name="description" content="şiirler">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Spectral:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#f3ece0; --sheet:#fbf7ef; --ink:#2b2420; --soft:#5d524a; --muted:#9a8d80;
-    --line:#e2d7c5; --accent:#9b3d2c; --accent-soft:#f1dfd6;
-    --shadow:0 1px 2px rgba(60,40,20,.06), 0 12px 40px -18px rgba(60,40,20,.28);
-    --poem:"Spectral", Georgia, serif; --display:"Cormorant Garamond", Georgia, serif;
+    --bg:#f6f6f7; --card:#ffffff; --ink:#111114; --soft:#3c3c43; --muted:#8e8e93; --line:#ececef;
+    --g1:#7c5cff; --g2:#ff5c8a; --grad:linear-gradient(135deg,var(--g1),var(--g2));
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --serif:"Newsreader",Georgia,serif;
     --safe-b:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   html,body{margin:0}
-  body{
-    min-height:100vh;min-height:100dvh;background:var(--paper);color:var(--ink);
-    font-family:var(--poem);font-weight:300;font-size:18px;line-height:1.6;
-    -webkit-font-smoothing:antialiased;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,250,240,.9), transparent 70%),
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  }
+  body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
   button,input,textarea{font:inherit;color:inherit}
   button{-webkit-tap-highlight-color:transparent}
-  ::selection{background:var(--accent-soft)}
+  ::selection{background:#e6defe}
 
   /* üst çubuk */
-  .top{position:absolute;top:0;right:0;z-index:10;display:flex;gap:6px;align-items:center;padding:14px 16px}
-  .chip{background:rgba(251,247,239,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer;color:var(--soft);font-family:var(--display);font-style:italic;font-size:17px;line-height:1;transition:color .2s,border-color .2s}
-  .chip:hover{color:var(--accent);border-color:var(--accent)}
-  .chip.solid{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
-  .chip.solid:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  .bar{position:sticky;top:0;z-index:10;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+       background:rgba(255,255,255,.8);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
+  .logo{width:30px;height:30px;border-radius:50%;background:var(--grad);display:block;box-shadow:0 2px 10px -2px rgba(124,92,255,.5)}
+  .top{display:flex;gap:8px;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;font-weight:500;color:var(--soft)}
+  .chip:hover{border-color:#d4d4d8}
+  .chip.solid{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.solid:hover{opacity:.88}
+  .chip svg{width:16px;height:16px}
 
-  /* baş süs */
-  .mast{display:flex;justify-content:center;padding:84px 0 46px}
-  .mast svg{width:120px;height:24px;color:var(--accent);opacity:.75}
+  main{max-width:600px;margin:0 auto;padding:20px 14px calc(110px + var(--safe-b))}
+  .feed{display:flex;flex-direction:column;gap:16px}
 
-  main{max-width:640px;margin:0 auto;padding:0 18px calc(120px + var(--safe-b))}
-  .feed{display:flex;flex-direction:column;gap:34px}
+  /* kart */
+  .post{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .head{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
+  .head .logo{width:34px;height:34px;flex:none}
+  .head .who{display:flex;flex-direction:column;line-height:1.25}
+  .head .who b{font-weight:600;font-size:14px}
+  .head .who span{font-size:13px;color:var(--muted)}
+  .post .ph{display:block;width:calc(100% - 20px);margin:14px 10px 0;border-radius:16px;max-height:75vh;object-fit:cover;background:var(--line)}
+  .body{padding:16px 22px 6px}
+  .post h2{font-family:var(--sans);font-weight:700;font-size:20px;letter-spacing:-.015em;line-height:1.3;margin:2px 0 12px}
+  .poem{font-family:var(--serif);font-size:18px;line-height:1.5;color:#1c1c21;margin:0;overflow-wrap:break-word}
+  .poem .ln{display:block;margin-bottom:.38em}
+  .poem .gap{display:block;height:.9em}
+  .poem.clamp{max-height:calc(18px*1.5*12);overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+  .more{background:none;border:0;padding:4px 0;color:var(--g1);font-weight:600;font-size:14px;cursor:pointer}
+  .foot{display:flex;align-items:center;gap:2px;padding:6px 10px 10px}
+  .icon{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-radius:999px;padding:9px 11px;cursor:pointer;color:var(--soft);font-size:13px;font-weight:500}
+  .icon:hover{background:var(--bg)}
+  .icon svg{width:20px;height:20px}
+  .icon.danger{color:#e5484d;background:#fdecec}
+  .foot .sp{flex:1}
 
-  /* şiir kartı */
-  .post{background:var(--sheet);border-radius:3px;box-shadow:var(--shadow);overflow:hidden;position:relative;
-        animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
-  .post::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--accent-soft),transparent)}
-  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  .post .ph{display:block;width:100%;max-height:78vh;object-fit:cover;background:var(--line)}
-  .body{padding:44px clamp(26px,7vw,64px) 30px}
-  .num{font-family:var(--display);font-style:italic;color:var(--muted);font-size:16px;letter-spacing:.05em;margin-bottom:18px}
-  .post h2{font-family:var(--display);font-weight:500;font-size:clamp(28px,6.5vw,36px);line-height:1.15;margin:0 0 22px;letter-spacing:.005em}
-  .poem{overflow-wrap:break-word;font-size:clamp(18px,4.6vw,20.5px);line-height:1.85;margin:0;color:var(--ink)}
-  .poem .ln{display:block;padding-left:1.4em;text-indent:-1.4em;min-height:1.85em}
-  .foot{display:flex;align-items:center;gap:4px;margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
-  .foot .date{font-style:italic;margin-right:auto}
-  .act{background:none;border:0;padding:8px 10px;margin:-8px 0;cursor:pointer;color:var(--muted);font-size:15px;font-style:italic;border-radius:6px}
-  .act:hover{color:var(--accent);background:var(--accent-soft)}
-  .act.danger{color:var(--accent)}
+  .empty{text-align:center;padding:16vh 20px;color:var(--muted)}
+  .empty .logo{width:64px;height:64px;margin:0 auto 18px}
+  .empty p{font-size:17px;margin:0 0 22px}
+  .bigbtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 26px;font-weight:600;font-size:15px;cursor:pointer}
 
-  .empty{text-align:center;padding:12vh 20px;color:var(--muted)}
-  .empty p{font-family:var(--display);font-style:italic;font-size:24px;margin:0 0 26px}
-  .bigbtn{background:var(--ink);color:var(--sheet);border:0;border-radius:999px;padding:14px 30px;font-family:var(--display);font-style:italic;font-size:21px;cursor:pointer}
-  .bigbtn:hover{background:var(--accent)}
-  .end{text-align:center;color:var(--line);font-size:20px;letter-spacing:.5em;padding:40px 0 0}
-
-  /* telefonda + düğmesi */
-  .fab{position:fixed;right:20px;bottom:calc(22px + var(--safe-b));z-index:10;width:60px;height:60px;border-radius:50%;border:0;background:var(--ink);color:var(--sheet);font-size:32px;line-height:1;cursor:pointer;box-shadow:0 10px 30px -8px rgba(40,25,15,.55);display:none;align-items:center;justify-content:center}
+  .fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));z-index:10;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);color:#fff;cursor:pointer;box-shadow:0 10px 28px -6px rgba(124,92,255,.6);display:none;align-items:center;justify-content:center}
+  .fab svg{width:26px;height:26px}
   .fab:active{transform:scale(.94)}
   .fab[hidden]{display:none!important}
 
   /* pencereler */
-  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(43,36,32,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(17,17,20,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .veil.open{display:flex;animation:fade .2s ease both}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .box{background:var(--sheet);width:100%;max-width:560px;max-height:calc(100dvh - 40px);overflow:auto;border-radius:6px;padding:30px 30px 24px;box-shadow:0 30px 80px -20px rgba(30,20,10,.5)}
-  .box h3{margin:0 0 6px;font-family:var(--display);font-weight:500;font-size:30px}
-  .box .lead{color:var(--muted);font-size:15px;margin:0 0 8px;font-style:italic}
-  .box label{display:block;font-size:14px;color:var(--muted);margin:18px 0 6px;letter-spacing:.04em}
-  .field{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 2px;font-size:18px;outline:none;border-radius:0}
-  .field:focus{border-color:var(--accent)}
-  .title-in{font-family:var(--display);font-size:26px;font-weight:500}
-  textarea.field{min-height:300px;resize:vertical;line-height:1.85;font-size:18px;border:1px solid var(--line);border-radius:4px;padding:14px 16px;background:rgba(243,236,224,.4)}
-  .photo{display:flex;align-items:center;gap:12px;margin-top:16px}
+  .box{background:var(--card);width:100%;max-width:540px;max-height:calc(100dvh - 40px);overflow:auto;border-radius:22px;padding:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.35)}
+  .box h3{margin:0 0 4px;font-weight:700;font-size:20px;letter-spacing:-.01em}
+  .box .lead{color:var(--muted);font-size:14px;margin:0 0 6px}
+  .box label{display:block;font-size:13px;font-weight:500;color:var(--soft);margin:16px 0 6px}
+  .field{width:100%;background:var(--bg);border:1px solid transparent;border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+  .field:focus{border-color:var(--g1);background:#fff}
+  .title-in{font-weight:600;font-size:17px}
+  textarea.field{min-height:280px;resize:vertical;font-family:var(--serif);font-size:18px;line-height:1.5}
+  .photo{display:flex;align-items:center;gap:10px;margin-top:12px}
   .photo input{display:none}
-  .photo .pick{border:1px dashed var(--muted);border-radius:999px;padding:8px 18px;cursor:pointer;color:var(--soft);font-style:italic;font-size:16px;background:none}
-  .photo .pick:hover{border-color:var(--accent);color:var(--accent)}
-  .photo img{height:54px;width:54px;object-fit:cover;border-radius:4px;display:none}
+  .photo img{height:52px;width:52px;object-fit:cover;border-radius:10px;display:none}
   .photo .rm{display:none}
-  .msg{font-size:15px;color:var(--accent);margin-top:14px;min-height:1.2em;font-style:italic}
-  .row{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:16px}
-  .ghost{background:none;border:0;padding:10px 14px;cursor:pointer;color:var(--muted);font-style:italic;font-size:17px}
+  .msg{font-size:14px;color:#e5484d;margin-top:10px;min-height:1.2em}
+  .row{display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:14px}
+  .ghost{background:none;border:0;padding:10px 12px;cursor:pointer;color:var(--muted);font-size:15px;font-weight:500;border-radius:999px}
   .ghost:hover{color:var(--ink)}
-  .go{background:var(--ink);color:var(--sheet);border:0;border-radius:999px;padding:11px 28px;cursor:pointer;font-size:17px}
-  .go:hover{background:var(--accent)}
-  .go[disabled]{opacity:.5;cursor:wait}
+  .go{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 22px;cursor:pointer;font-size:15px;font-weight:600}
+  .go:hover{opacity:.88}
+  .go[disabled]{opacity:.45;cursor:wait}
 
-  .toast{position:fixed;left:50%;bottom:calc(28px + var(--safe-b));transform:translate(-50%,10px);background:var(--ink);color:var(--sheet);padding:11px 22px;border-radius:999px;font-size:16px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:40;max-width:calc(100vw - 40px);text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:40;max-width:calc(100vw - 40px);text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* telefon */
   @media (max-width:640px){
-    body{font-size:17px}
-    .mast{padding:70px 0 30px}
-    main{padding:0 10px calc(110px + var(--safe-b))}
-    .feed{gap:22px}
-    .body{padding:32px 22px 20px}
+    main{padding:12px 8px calc(100px + var(--safe-b))}
+    .feed{gap:10px}
+    .post{border-radius:18px}
+    .body{padding:14px 18px 4px}
+    .poem{font-size:17px}
+    .poem.clamp{max-height:calc(17px*1.5*12)}
     .fab{display:flex}
     .top .newchip{display:none}
-    /* yazma ekranı tam sayfa */
     #postVeil{padding:0;align-items:stretch}
-    #postVeil .box{max-width:none;max-height:none;height:100dvh;border-radius:0;display:flex;flex-direction:column;padding:16px 20px calc(16px + var(--safe-b))}
+    #postVeil .box{max-width:none;max-height:none;height:100dvh;border-radius:0;display:flex;flex-direction:column;padding:12px 16px calc(14px + var(--safe-b))}
     #postVeil form{display:flex;flex-direction:column;flex:1;min-height:0}
-    #postVeil textarea.field{flex:1;min-height:160px;border:0;background:none;padding:10px 2px}
-    #postVeil .row{order:-1;margin:0 0 6px;justify-content:space-between}
+    #postVeil textarea.field{flex:1;min-height:160px}
+    #postVeil .row{order:-1;margin:0 0 10px;justify-content:space-between}
     #postVeil h3{display:none}
     #loginVeil,#setupVeil{align-items:flex-end;padding:0}
-    #loginVeil .box,#setupVeil .box{border-radius:14px 14px 0 0;padding-bottom:calc(24px + var(--safe-b));max-height:92dvh}
+    #loginVeil .box,#setupVeil .box{border-radius:22px 22px 0 0;padding-bottom:calc(24px + var(--safe-b));max-height:92dvh}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<div class="top" id="top"></div>
-
-<div class="mast" aria-hidden="true">
-  <svg viewBox="0 0 120 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
-    <path d="M2 12 H44"/><path d="M76 12 H118"/>
-    <path d="M60 3 C64 8 64 16 60 21 C56 16 56 8 60 3 Z"/>
-    <path d="M50 12 C53 9 56 10 57 12 C56 14 53 15 50 12 Z"/>
-    <path d="M70 12 C67 9 64 10 63 12 C64 14 67 15 70 12 Z"/>
-  </svg>
-</div>
+<header class="bar"><a href="./" class="logo" aria-label="ana sayfa"></a><div class="top" id="top"></div></header>
 
 <main><div class="feed" id="feed"></div></main>
 
-<button class="fab" id="fab" aria-label="yeni şiir" hidden>+</button>
+<button class="fab" id="fab" aria-label="yeni şiir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <!-- giriş -->
 <div class="veil" id="loginVeil">
@@ -166,12 +152,12 @@
         <button class="go" id="postBtn">Paylaş</button>
       </div>
       <h3 id="postHead">Yeni şiir</h3>
-      <input class="field title-in" type="text" id="pTitle" placeholder="başlık (isteğe bağlı)" autocomplete="off">
+      <input class="field title-in" type="text" id="pTitle" placeholder="Başlık (isteğe bağlı)" autocomplete="off">
       <label for="pText" style="position:absolute;left:-9999px">şiir</label>
-      <textarea class="field" id="pText" placeholder="şiirini yaz…" required style="margin-top:14px"></textarea>
+      <textarea class="field" id="pText" placeholder="Şiirini yaz…" required style="margin-top:10px"></textarea>
       <div class="photo">
         <input type="file" id="pImg" accept="image/*">
-        <button type="button" class="pick" id="pPick">+ fotoğraf ekle</button>
+        <button type="button" class="chip" id="pPick">+ fotoğraf ekle</button>
         <img id="pPrev" alt="">
         <button type="button" class="ghost rm" id="pRm">kaldır</button>
       </div>
@@ -279,11 +265,27 @@
   function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('show'), 3200); }
   const fmtDate = iso => new Date(iso).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
 
+  const IC = {
+    plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+    edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>'
+  };
+  function ago(iso){
+    const d = new Date(iso), s = (Date.now() - d) / 1000;
+    if (s < 60) return 'şimdi';
+    if (s < 3600) return Math.floor(s/60) + ' dk önce';
+    if (s < 86400) return Math.floor(s/3600) + ' sa önce';
+    if (s < 7*86400) return Math.floor(s/86400) + ' gün önce';
+    return d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'});
+  }
+  const poemHtml = text => text.split('\n').map(l => l.trim() ? `<span class="ln">${esc(l)}</span>` : '<span class="gap"></span>').join('');
+
   function renderTop(){
     const top = $('top');
     top.innerHTML = token
-      ? `<button class="chip solid newchip" id="newBtn">yeni şiir</button><button class="chip" id="outBtn">çıkış</button>`
-      : `<button class="chip" id="inBtn">giriş</button>`;
+      ? `<button class="chip solid newchip" id="newBtn">${IC.plus}Yeni şiir</button><button class="chip" id="outBtn">Çıkış</button>`
+      : `<button class="chip" id="inBtn">Giriş</button>`;
     if (token){ $('newBtn').onclick = () => openPost(); $('outBtn').onclick = logout; }
     else $('inBtn').onclick = () => open('loginVeil', 'loginPw');
     $('fab').hidden = !token;
@@ -293,25 +295,27 @@
     const feed = $('feed');
     if (!posts.length){
       feed.innerHTML = token
-        ? `<div class="empty"><p>Burası henüz boş.</p><button class="bigbtn" data-new>ilk şiirini yaz</button></div>`
-        : `<div class="empty"><p>yakında…</p></div>`;
+        ? `<div class="empty"><span class="logo"></span><p>Henüz şiir yok.</p><button class="bigbtn" data-new>İlk şiirini paylaş</button></div>`
+        : `<div class="empty"><span class="logo"></span><p>Yakında burada şiirler olacak.</p></div>`;
       return;
     }
-    const total = posts.length;
-    feed.innerHTML = posts.map((p, i) => `
-      <article class="post" id="p-${esc(p.id)}" style="animation-delay:${Math.min(i,6)*70}ms">
+    feed.innerHTML = posts.map((p, i) => {
+      const long = p.text.split('\n').length > 14 || p.text.length > 600;
+      return `
+      <article class="post" id="p-${esc(p.id)}" style="animation-delay:${Math.min(i,6)*60}ms">
+        <div class="head"><span class="logo"></span><div class="who"><b>${p.title ? esc(p.title) : 'şiir'}</b><span>${ago(p.date)}</span></div></div>
         ${p.image ? `<img class="ph" src="${esc(p._localImg || p.image)}" alt="" loading="lazy">` : ''}
         <div class="body">
-          <div class="num">№ ${total - i}</div>
-          ${p.title ? `<h2>${esc(p.title)}</h2>` : ''}
-          <p class="poem">${p.text.split('\n').map(l => `<span class="ln">${esc(l) || '&nbsp;'}</span>`).join('')}</p>
-          <div class="foot">
-            <span class="date">${fmtDate(p.date)}</span>
-            <button class="act" data-share="${esc(p.id)}">paylaş</button>
-            ${token ? `<button class="act" data-edit="${esc(p.id)}">düzenle</button><button class="act" data-del="${esc(p.id)}">sil</button>` : ''}
-          </div>
+          <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
+          ${long ? `<button class="more" data-more>devamını oku</button>` : ''}
         </div>
-      </article>`).join('') + `<div class="end" aria-hidden="true">· · ·</div>`;
+        <div class="foot">
+          <button class="icon" data-share="${esc(p.id)}" aria-label="paylaş">${IC.share}</button>
+          <span class="sp"></span>
+          ${token ? `<button class="icon" data-edit="${esc(p.id)}" aria-label="düzenle">${IC.edit}</button><button class="icon" data-del="${esc(p.id)}" aria-label="sil">${IC.del}</button>` : ''}
+        </div>
+      </article>`;
+    }).join('');
     if (location.hash.startsWith('#p-') && !render._jumped){
       const el = document.getElementById(location.hash.slice(1));
       if (el){ render._jumped = true; setTimeout(()=>el.scrollIntoView({behavior:'smooth', block:'start'}), 200); }
@@ -443,6 +447,8 @@
   // --- kart tıklamaları ---
   $('feed').addEventListener('click', async e => {
     if (e.target.closest('[data-new]')) return openPost();
+    const more = e.target.closest('[data-more]');
+    if (more){ more.previousElementSibling.classList.remove('clamp'); more.remove(); return; }
     const sh = e.target.closest('[data-share]'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (sh){
       const p = posts.find(x => x.id === sh.dataset.share);
@@ -455,8 +461,8 @@
     if (ed) openPost(posts.find(p => p.id === ed.dataset.edit));
     if (del){
       const id = del.dataset.del;
-      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.classList.add('danger'); del.textContent='emin misin?'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.classList.remove('danger'); del.textContent='sil'; } }, 4000); return; }
-      del.textContent = 'siliniyor…';
+      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.classList.add('danger'); del.innerHTML=IC.del+'Sil?'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.classList.remove('danger'); del.innerHTML=IC.del; } }, 4000); return; }
+      del.innerHTML = 'siliniyor…';
       try {
         const gone = posts.find(p => p.id === id);
         posts = await updatePosts(list => list.filter(p => p.id !== id), 'Silindi');
