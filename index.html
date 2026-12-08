@@ -11,8 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f6f6f7; --card:#ffffff; --ink:#111114; --soft:#3c3c43; --muted:#8e8e93; --line:#ececef;
-    --g1:#7c5cff; --g2:#ff5c8a; --grad:linear-gradient(135deg,var(--g1),var(--g2));
+    --bg:#ffffff; --ink:#0b0b0c; --soft:#3a3a3d; --muted:#8a8a8f; --line:#e7e7e9;
     --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --serif:"Newsreader",Georgia,serif;
     --safe-b:env(safe-area-inset-bottom,0px);
@@ -23,99 +22,92 @@
   body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
   button,input,textarea{font:inherit;color:inherit}
   button{-webkit-tap-highlight-color:transparent}
-  ::selection{background:#e6defe}
+  ::selection{background:#0b0b0c;color:#fff}
 
-  /* üst çubuk */
-  .bar{position:sticky;top:0;z-index:10;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;
-       background:rgba(255,255,255,.8);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
-  .logo{width:30px;height:30px;border-radius:50%;background:var(--grad);display:block;box-shadow:0 2px 10px -2px rgba(124,92,255,.5)}
-  .top{display:flex;gap:8px;align-items:center}
-  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:14px;font-weight:500;color:var(--soft)}
-  .chip:hover{border-color:#d4d4d8}
-  .chip.solid{background:var(--ink);border-color:var(--ink);color:#fff}
-  .chip.solid:hover{opacity:.88}
-  .chip svg{width:16px;height:16px}
+  /* üst */
+  .bar{max-width:760px;margin:0 auto;display:flex;justify-content:flex-end;align-items:center;padding:22px 28px 0;height:64px}
+  .logo{display:none}
+  .top{display:flex;gap:22px;align-items:center}
+  .chip{background:none;border:0;padding:6px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .chip:hover{color:var(--ink)}
+  .chip.solid{color:var(--ink)}
+  .chip svg{display:none}
 
-  main{max-width:600px;margin:0 auto;padding:20px 14px calc(110px + var(--safe-b))}
-  .feed{display:flex;flex-direction:column;gap:16px}
+  main{max-width:760px;margin:0 auto;padding:72px 28px calc(120px + var(--safe-b))}
+  .feed{display:flex;flex-direction:column}
 
-  /* kart */
-  .post{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
-  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .head{display:flex;align-items:center;gap:10px;padding:16px 18px 0}
-  .head .logo{width:34px;height:34px;flex:none}
-  .head .who{display:flex;flex-direction:column;line-height:1.25}
-  .head .who b{font-weight:600;font-size:14px}
-  .head .who span{font-size:13px;color:var(--muted)}
-  .post .ph{display:block;width:calc(100% - 20px);margin:14px 10px 0;border-radius:16px;max-height:75vh;object-fit:cover;background:var(--line)}
-  .body{padding:16px 22px 6px}
-  .post h2{font-family:var(--sans);font-weight:700;font-size:20px;letter-spacing:-.015em;line-height:1.3;margin:2px 0 12px}
-  .poem{font-family:var(--serif);font-size:18px;line-height:1.5;color:#1c1c21;margin:0;overflow-wrap:break-word}
-  .poem .ln{display:block;margin-bottom:.38em}
-  .poem .gap{display:block;height:.9em}
-  .poem.clamp{max-height:calc(18px*1.5*12);overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
-  .more{background:none;border:0;padding:4px 0;color:var(--g1);font-weight:600;font-size:14px;cursor:pointer}
-  .foot{display:flex;align-items:center;gap:2px;padding:6px 10px 10px}
-  .icon{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-radius:999px;padding:9px 11px;cursor:pointer;color:var(--soft);font-size:13px;font-weight:500}
-  .icon:hover{background:var(--bg)}
-  .icon svg{width:20px;height:20px}
-  .icon.danger{color:#e5484d;background:#fdecec}
-  .foot .sp{flex:1}
+  /* şiir */
+  .post{padding:0 0 64px;margin:0 0 64px;border-bottom:1px solid var(--line);animation:rise .5s ease both}
+  .post:last-child{border-bottom:0;margin-bottom:0}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .post h2{font-family:var(--sans);font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.08;letter-spacing:-.025em;text-transform:uppercase;margin:0}
+  .post h2::after{content:"";display:block;width:56px;height:3px;background:var(--ink);margin:22px 0 30px}
+  .post .ph{display:block;width:100%;max-height:80vh;object-fit:cover;margin:0 0 34px;background:var(--line)}
+  .poem{font-family:var(--serif);font-size:21px;line-height:1.55;color:var(--ink);margin:0;max-width:34em;overflow-wrap:break-word}
+  .poem .ln{display:block;margin-bottom:.3em}
+  .poem .gap{display:block;height:1em}
+  .poem.clamp{max-height:calc(21px*1.55*14);overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+  .more{background:none;border:0;padding:14px 0 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  .foot{display:flex;align-items:center;gap:22px;margin-top:34px}
+  .date{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:auto}
+  .act{background:none;border:0;padding:6px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .act:hover{color:var(--ink)}
+  .act.danger{color:#d4282d}
 
-  .empty{text-align:center;padding:16vh 20px;color:var(--muted)}
-  .empty .logo{width:64px;height:64px;margin:0 auto 18px}
-  .empty p{font-size:17px;margin:0 0 22px}
-  .bigbtn{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:13px 26px;font-weight:600;font-size:15px;cursor:pointer}
+  .empty{padding:14vh 0;color:var(--muted)}
+  .empty p{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.025em;text-transform:uppercase;color:var(--line);margin:0 0 28px;line-height:1.1}
+  .bigbtn{background:var(--ink);color:#fff;border:0;padding:15px 26px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 
-  .fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));z-index:10;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);color:#fff;cursor:pointer;box-shadow:0 10px 28px -6px rgba(124,92,255,.6);display:none;align-items:center;justify-content:center}
-  .fab svg{width:26px;height:26px}
+  .fab{position:fixed;right:18px;bottom:calc(20px + var(--safe-b));z-index:10;width:56px;height:56px;border-radius:50%;border:0;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 8px 24px -6px rgba(0,0,0,.4);display:none;align-items:center;justify-content:center}
+  .fab svg{width:24px;height:24px}
   .fab:active{transform:scale(.94)}
   .fab[hidden]{display:none!important}
 
   /* pencereler */
-  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(17,17,20,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  .veil{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .veil.open{display:flex;animation:fade .2s ease both}
   @keyframes fade{from{opacity:0}to{opacity:1}}
-  .box{background:var(--card);width:100%;max-width:540px;max-height:calc(100dvh - 40px);overflow:auto;border-radius:22px;padding:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.35)}
-  .box h3{margin:0 0 4px;font-weight:700;font-size:20px;letter-spacing:-.01em}
+  .box{background:#fff;width:100%;max-width:600px;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--ink);padding:30px;box-shadow:12px 12px 0 var(--ink)}
+  .box h3{margin:0 0 6px;font-weight:800;font-size:24px;letter-spacing:-.02em;text-transform:uppercase}
   .box .lead{color:var(--muted);font-size:14px;margin:0 0 6px}
-  .box label{display:block;font-size:13px;font-weight:500;color:var(--soft);margin:16px 0 6px}
-  .field{width:100%;background:var(--bg);border:1px solid transparent;border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
-  .field:focus{border-color:var(--g1);background:#fff}
-  .title-in{font-weight:600;font-size:17px}
-  textarea.field{min-height:280px;resize:vertical;font-family:var(--serif);font-size:18px;line-height:1.5}
-  .photo{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .box label{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:20px 0 6px}
+  .field{width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;font-size:17px;outline:none}
+  .field:focus{border-color:var(--ink)}
+  .title-in{font-weight:800;font-size:22px;letter-spacing:-.02em;text-transform:uppercase}
+  .title-in::placeholder{text-transform:none;font-weight:500;letter-spacing:0;font-size:17px}
+  textarea.field{min-height:300px;resize:vertical;font-family:var(--serif);font-size:19px;line-height:1.55;border:0}
+  .photo{display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
   .photo input{display:none}
-  .photo img{height:52px;width:52px;object-fit:cover;border-radius:10px;display:none}
+  .photo img{height:52px;width:52px;object-fit:cover;display:none}
   .photo .rm{display:none}
-  .msg{font-size:14px;color:#e5484d;margin-top:10px;min-height:1.2em}
-  .row{display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:14px}
-  .ghost{background:none;border:0;padding:10px 12px;cursor:pointer;color:var(--muted);font-size:15px;font-weight:500;border-radius:999px}
+  .msg{font-size:13px;color:#d4282d;margin-top:10px;min-height:1.2em}
+  .row{display:flex;justify-content:flex-end;gap:18px;align-items:center;margin-top:14px}
+  .ghost{background:none;border:0;padding:10px 0;cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
   .ghost:hover{color:var(--ink)}
-  .go{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 22px;cursor:pointer;font-size:15px;font-weight:600}
-  .go:hover{opacity:.88}
-  .go[disabled]{opacity:.45;cursor:wait}
+  .go{background:var(--ink);color:#fff;border:0;padding:12px 22px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+  .go[disabled]{opacity:.4;cursor:wait}
 
-  .toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:500;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:40;max-width:calc(100vw - 40px);text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:12px 18px;font-size:13px;font-weight:500;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:40;max-width:calc(100vw - 40px);text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   @media (max-width:640px){
-    main{padding:12px 8px calc(100px + var(--safe-b))}
-    .feed{gap:10px}
-    .post{border-radius:18px}
-    .body{padding:14px 18px 4px}
-    .poem{font-size:17px}
-    .poem.clamp{max-height:calc(17px*1.5*12)}
+    .bar{padding:14px 22px 0;height:52px}
+    main{padding:40px 22px calc(110px + var(--safe-b))}
+    .post{padding-bottom:44px;margin-bottom:44px}
+    .post h2::after{margin:16px 0 22px;width:44px}
+    .poem{font-size:18px}
+    .poem.clamp{max-height:calc(18px*1.55*14)}
+    .post .ph{margin:0 -22px 26px;width:calc(100% + 44px);max-width:none}
     .fab{display:flex}
     .top .newchip{display:none}
-    #postVeil{padding:0;align-items:stretch}
-    #postVeil .box{max-width:none;max-height:none;height:100dvh;border-radius:0;display:flex;flex-direction:column;padding:12px 16px calc(14px + var(--safe-b))}
+    #postVeil{padding:0;align-items:stretch;background:#fff}
+    #postVeil .box{max-width:none;max-height:none;height:100dvh;border:0;box-shadow:none;display:flex;flex-direction:column;padding:14px 22px calc(14px + var(--safe-b))}
     #postVeil form{display:flex;flex-direction:column;flex:1;min-height:0}
     #postVeil textarea.field{flex:1;min-height:160px}
-    #postVeil .row{order:-1;margin:0 0 10px;justify-content:space-between}
+    #postVeil .row{order:-1;margin:0 0 8px;justify-content:space-between}
     #postVeil h3{display:none}
     #loginVeil,#setupVeil{align-items:flex-end;padding:0}
-    #loginVeil .box,#setupVeil .box{border-radius:22px 22px 0 0;padding-bottom:calc(24px + var(--safe-b));max-height:92dvh}
+    #loginVeil .box,#setupVeil .box{border:0;border-top:1px solid var(--ink);box-shadow:none;padding-bottom:calc(26px + var(--safe-b));max-height:92dvh}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -157,7 +149,7 @@
       <textarea class="field" id="pText" placeholder="Şiirini yaz…" required style="margin-top:10px"></textarea>
       <div class="photo">
         <input type="file" id="pImg" accept="image/*">
-        <button type="button" class="chip" id="pPick">+ fotoğraf ekle</button>
+        <button type="button" class="ghost" id="pPick">+ fotoğraf ekle</button>
         <img id="pPrev" alt="">
         <button type="button" class="ghost rm" id="pRm">kaldır</button>
       </div>
@@ -284,7 +276,7 @@
   function renderTop(){
     const top = $('top');
     top.innerHTML = token
-      ? `<button class="chip solid newchip" id="newBtn">${IC.plus}Yeni şiir</button><button class="chip" id="outBtn">Çıkış</button>`
+      ? `<button class="chip solid newchip" id="newBtn">Yeni şiir</button><button class="chip" id="outBtn">Çıkış</button>`
       : `<button class="chip" id="inBtn">Giriş</button>`;
     if (token){ $('newBtn').onclick = () => openPost(); $('outBtn').onclick = logout; }
     else $('inBtn').onclick = () => open('loginVeil', 'loginPw');
@@ -295,24 +287,23 @@
     const feed = $('feed');
     if (!posts.length){
       feed.innerHTML = token
-        ? `<div class="empty"><span class="logo"></span><p>Henüz şiir yok.</p><button class="bigbtn" data-new>İlk şiirini paylaş</button></div>`
-        : `<div class="empty"><span class="logo"></span><p>Yakında burada şiirler olacak.</p></div>`;
+        ? `<div class="empty"><p>Henüz şiir yok</p><button class="bigbtn" data-new>İlk şiirini yaz</button></div>`
+        : `<div class="empty"><p>Yakında</p></div>`;
       return;
     }
+    const fmt = iso => new Date(iso).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
     feed.innerHTML = posts.map((p, i) => {
-      const long = p.text.split('\n').length > 14 || p.text.length > 600;
+      const long = p.text.split('\n').length > 16 || p.text.length > 700;
       return `
       <article class="post" id="p-${esc(p.id)}" style="animation-delay:${Math.min(i,6)*60}ms">
-        <div class="head"><span class="logo"></span><div class="who"><b>${p.title ? esc(p.title) : 'şiir'}</b><span>${ago(p.date)}</span></div></div>
+        ${p.title ? `<h2>${esc(p.title)}</h2>` : ''}
         ${p.image ? `<img class="ph" src="${esc(p._localImg || p.image)}" alt="" loading="lazy">` : ''}
-        <div class="body">
-          <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
-          ${long ? `<button class="more" data-more>devamını oku</button>` : ''}
-        </div>
+        <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
+        ${long ? `<button class="more" data-more>Devamını oku</button>` : ''}
         <div class="foot">
-          <button class="icon" data-share="${esc(p.id)}" aria-label="paylaş">${IC.share}</button>
-          <span class="sp"></span>
-          ${token ? `<button class="icon" data-edit="${esc(p.id)}" aria-label="düzenle">${IC.edit}</button><button class="icon" data-del="${esc(p.id)}" aria-label="sil">${IC.del}</button>` : ''}
+          <span class="date">${fmt(p.date)}</span>
+          <button class="act" data-share="${esc(p.id)}">Paylaş</button>
+          ${token ? `<button class="act" data-edit="${esc(p.id)}">Düzenle</button><button class="act" data-del="${esc(p.id)}">Sil</button>` : ''}
         </div>
       </article>`;
     }).join('');
@@ -461,8 +452,8 @@
     if (ed) openPost(posts.find(p => p.id === ed.dataset.edit));
     if (del){
       const id = del.dataset.del;
-      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.classList.add('danger'); del.innerHTML=IC.del+'Sil?'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.classList.remove('danger'); del.innerHTML=IC.del; } }, 4000); return; }
-      del.innerHTML = 'siliniyor…';
+      if (del.dataset.sure !== '1'){ del.dataset.sure='1'; del.classList.add('danger'); del.textContent='Emin misin?'; setTimeout(()=>{ if(del.isConnected){ del.dataset.sure=''; del.classList.remove('danger'); del.textContent='Sil'; } }, 4000); return; }
+      del.textContent = 'Siliniyor…';
       try {
         const gone = posts.find(p => p.id === id);
         posts = await updatePosts(list => list.filter(p => p.id !== id), 'Silindi');
