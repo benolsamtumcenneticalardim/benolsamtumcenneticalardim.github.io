@@ -219,7 +219,7 @@
   <div class="feed" id="feed"></div>
   <footer class="site-foot" id="siteFoot" hidden>
     <p><b>Ahmet Efe Akın</b></p>
-    <a class="mail" href="mailto:amtefeakin@gmail.com">amtefeakin@gmail.com</a>
+    <a class="mail" id="mailLink" data-r="moc.liamg|nikaefetma"></a>
   </footer>
 </main>
 
@@ -499,6 +499,9 @@
     $('randBtn').onclick = randomPoem; $('themeBtn').onclick = toggleTheme; syncTheme();
     $('fab').hidden = !token;
   }
+
+  // e-posta adresi sayfa kodunda düz yazmaz; spam toplayan programlar bulamasın diye burada birleştirilir
+  (() => { const a = $('mailLink'), [d, u] = a.dataset.r.split('|').map(s => [...s].reverse().join('')); const m = u + '@' + d; a.textContent = m; a.href = 'mailto:' + m; })();
 
   function render(){
     const feed = $('feed');
