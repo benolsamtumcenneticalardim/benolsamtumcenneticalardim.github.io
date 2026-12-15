@@ -215,7 +215,7 @@
 
 <main>
   <div class="feed" id="feed"></div>
-  <footer class="site-foot">
+  <footer class="site-foot" id="siteFoot" hidden>
     <p><b>Ahmet Efe Akın</b></p>
   </footer>
 </main>
@@ -499,6 +499,7 @@
 
   function render(){
     const feed = $('feed');
+    $('siteFoot').hidden = false; // şiirler gelmeden alt bilgi üstte görünmesin
     if (!posts.length){
       feed.innerHTML = token
         ? `<div class="empty"><p>Henüz şiir yok</p><button class="bigbtn" data-new>İlk şiirini yaz</button></div>`
