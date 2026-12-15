@@ -40,7 +40,7 @@
   .ib svg{width:18px;height:18px}
   .post.flash{animation:flash 1.6s ease}
   @keyframes flash{0%,40%{background:var(--mark)}100%{background:transparent}}
-  .views{font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--muted)}
+  .views{white-space:nowrap}
   .row-r{display:inline-flex;align-items:center;gap:18px}
   .dr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
   .dr .dt{flex:1;min-width:0;cursor:pointer}
@@ -97,6 +97,7 @@
   .poem.clamp{max-height:calc(21px*1.55*14);overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
   .more{background:none;border:0;padding:14px 0 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
   .foot{display:flex;align-items:center;gap:22px;margin-top:34px}
+  .acts{display:flex;align-items:center;gap:22px}
   .date{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:auto}
   .act{background:none;border:0;padding:6px 0;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
   .act:hover{color:var(--ink)}
@@ -173,6 +174,11 @@
     .post h2::after{margin:16px 0 22px;width:44px}
     .poem{font-size:18px}
     .poem.clamp{max-height:calc(18px*1.55*14)}
+    .foot{flex-wrap:wrap;row-gap:2px;margin-top:28px}
+    .foot .date{flex-basis:100%;margin:0}
+    .act{padding:9px 0}
+    .social{margin-top:4px}
+    .votes{gap:22px}
     .post .ph{margin:0 -22px 26px;width:calc(100% + 44px);max-width:none}
     .fab{display:flex}
     .top .newchip{display:none}
@@ -498,16 +504,17 @@
         <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
         ${long ? `<button class="more" data-more>Devamını oku</button>` : ''}
         <div class="foot">
-          <span class="date">${fmt(p.date)}</span>
-          <button class="act" data-img="${esc(p.id)}">Görsel</button>
-          <button class="act" data-share="${esc(p.id)}">Paylaş</button>
-          ${token ? `<button class="act" data-edit="${esc(p.id)}">Düzenle</button><button class="act" data-del="${esc(p.id)}">Sil</button>` : ''}
+          <span class="date">${fmt(p.date)}<span class="views"></span></span>
+          <div class="acts">
+            <button class="act" data-img="${esc(p.id)}">Görsel</button>
+            <button class="act" data-share="${esc(p.id)}">Paylaş</button>
+            ${token ? `<button class="act" data-edit="${esc(p.id)}">Düzenle</button><button class="act" data-del="${esc(p.id)}">Sil</button>` : ''}
+          </div>
         </div>
         <div class="social" data-pid="${esc(p.id)}">
           <div class="votes">
             <button class="vote" data-vote="up" aria-label="beğendim">${IC.thumb}<span class="n">0</span></button>
             <button class="vote" data-vote="down" aria-label="beğenmedim">${IC.thumb}<span class="n">0</span></button>
-            <span class="views"></span>
             <button class="act ctog" data-ctog>Yorumlar <span class="n"></span></button>
           </div>
           <div class="comments">
@@ -732,9 +739,9 @@
     // şiir: sığana kadar küçült, yine sığmazsa kes
     const top = 290, bottom = H - 300, avail = bottom - top - titleH, raw = p.text.split('\n');
     let S = 50, LH, lines, cut = false;
-    for (; S >= 30; S -= 2){ x.font = `400 ${S}px Newsreader`; LH = S * 1.5; lines = layoutPoem(x, raw, CW, S * 1.2); if (poemH(lines, LH) <= avail) break; }
+    for (; S >= 30; S -= 2){ x.font = `400 ${S}px Newsreader`; LH = S * 1.5; lines = layoutPoem(x, raw, CW, 0); if (poemH(lines, LH) <= avail) break; }
     if (S < 30){
-      S = 30; LH = 45; x.font = `400 ${S}px Newsreader`; lines = layoutPoem(x, raw, CW, S * 1.2); cut = true;
+      S = 30; LH = 45; x.font = `400 ${S}px Newsreader`; lines = layoutPoem(x, raw, CW, 0); cut = true;
       while (lines.length && poemH(lines, LH) + LH * 1.4 > avail) lines.pop();
       while (lines.length && lines[lines.length-1].gap) lines.pop();
     }
@@ -748,7 +755,7 @@
     x.fillStyle = C.ink; x.font = `400 ${S}px Newsreader`;
     for (const l of lines){
       if (l.gap){ y += LH * .6; continue; }
-      x.fillText(l.t, M + (l.ind ? S * 1.2 : 0), y + LH * .72); y += LH;
+      x.fillText(l.t, M, y + LH * .72); y += LH;
     }
     if (cut){ y += LH * .4; x.fillStyle = C.muted; x.font = `italic 400 ${S}px Newsreader`; x.fillText('… devamı sitede', M, y + LH * .72); }
     // alt: site adresi
@@ -1000,7 +1007,8 @@
       }
       el.querySelector('.ctog .n').textContent = cs.length ? `(${cs.length})` : '';
       const vn = views[pid] || 0;
-      el.querySelector('.views').textContent = vn ? `${vn.toLocaleString('tr-TR')} okunma` : '';
+      const vEl = el.closest('.post').querySelector('.views');
+      if (vEl) vEl.textContent = vn ? ` · ${vn.toLocaleString('tr-TR')} okunma` : '';
       const list = el.querySelector('.clist'), sig = cs.map(c => c.id).join() + '|' + (token ? 1 : 0);
       if (list.dataset.sig !== sig){
         list.dataset.sig = sig;
