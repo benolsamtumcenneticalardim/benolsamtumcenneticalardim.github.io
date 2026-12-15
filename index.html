@@ -856,10 +856,13 @@
   let ogBusy = false;
   async function ensureOg(){
     if (!token || ogBusy || sessionStorage.getItem('siir_og_denendi')) return;
-    const need = posts.filter(p => !p.og);
-    if (!need.length) return;
+    if (!posts.some(p => !p.og)) return;
     ogBusy = true; sessionStorage.setItem('siir_og_denendi', '1');
     try {
+      // başka bir sekme/cihaz az önce hazırlamış olabilir: en güncel listeye bak
+      const fresh = (await readJson('posts.json')).data || posts;
+      const need = fresh.filter(p => !p.og);
+      if (!need.length) return;
       toast('Bağlantı önizlemeleri hazırlanıyor…');
       const vers = {}, files = [];
       for (const p of need){ const r = await ogFiles(p); vers[p.id] = r.ver; files.push(...r.files); }
