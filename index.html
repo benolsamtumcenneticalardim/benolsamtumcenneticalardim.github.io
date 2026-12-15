@@ -550,8 +550,31 @@
   }
 
   // --- pencereler ---
-  function open(id, focus){ $(id).classList.add('open'); document.body.style.overflow='hidden'; if (focus && matchMedia('(min-width:641px)').matches) setTimeout(()=>$(focus).focus(), 30); }
-  function close(id){ $(id).classList.remove('open'); if (!document.querySelector('.veil.open')) document.body.style.overflow=''; }
+  // açılan her pencere tarayıcı geçmişine bir adım ekler: telefonda "geri" siteden çıkmaz, sadece pencereyi kapatır
+  const veilState = () => history.state && history.state.veil;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // pencere kapanınca sayfa zıplamasın
+  function open(id, focus){
+    const v = $(id);
+    if (!v.classList.contains('open')){
+      v.classList.add('open'); document.body.style.overflow='hidden';
+      history.pushState({veil:id}, '');
+    }
+    if (focus && matchMedia('(min-width:641px)').matches) setTimeout(()=>$(focus).focus(), 30);
+  }
+  function closeNow(id){ $(id).classList.remove('open'); if (!document.querySelector('.veil.open')) document.body.style.overflow=''; }
+  function close(id){
+    if (!$(id).classList.contains('open')) return;
+    if (veilState() === id) history.back(); else closeNow(id);
+  }
+  // pencereyi kapat, kapandıktan sonra fn'i çalıştır (iç içe pencerelerde geçmiş karışmasın)
+  function closeThen(id, fn){
+    if (veilState() === id){ window.addEventListener('popstate', () => setTimeout(fn), {once:true}); history.back(); }
+    else { closeNow(id); fn(); }
+  }
+  window.addEventListener('popstate', () => {
+    const cur = veilState();
+    document.querySelectorAll('.veil.open').forEach(v => { if (v.id !== cur) closeNow(v.id); });
+  });
   document.querySelectorAll('.veil').forEach(v => {
     v.addEventListener('mousedown', e => { if (e.target === v) close(v.id); });
     v.querySelectorAll('[data-close]').forEach(b => b.onclick = () => close(v.id));
@@ -601,7 +624,7 @@
       if (!pj) await writeJson('posts.json', [], 'Başlangıç', null, tok);
       token = tok; localStorage.setItem(TOKEN_KEY, tok);
       ['sToken','sPw1','sPw2'].forEach(id => $(id).value='');
-      close('setupVeil'); history.replaceState(null,'',location.pathname);
+      closeNow('setupVeil'); history.replaceState(null,'',location.pathname);
       renderTop(); await load(); toast('Kurulum tamam. Artık şifrenle girebilirsin.');
     } catch(err){
       msg.textContent = err.status === 401 ? 'Anahtar geçersiz.' : (err.status === 403 || err.status === 404) ? 'Anahtarın bu siteye yazma izni yok.' : err.message;
@@ -915,7 +938,7 @@
     const o = e.target.closest('[data-open-draft]'), d = e.target.closest('[data-del-draft]');
     if (o){
       const dr = drafts.find(x => x.id === o.dataset.openDraft); if (!dr) return;
-      close('draftVeil'); openPost(null, dr);
+      closeThen('draftVeil', () => openPost(null, dr));
     }
     if (d){
       if (d.dataset.sure !== '1'){ d.dataset.sure = '1'; d.classList.add('danger'); d.textContent = 'Emin misin?'; return; }
