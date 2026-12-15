@@ -41,6 +41,19 @@
   .post.flash{animation:flash 1.6s ease}
   @keyframes flash{0%,40%{background:var(--mark)}100%{background:transparent}}
   .views{font-size:12px;font-weight:500;letter-spacing:.04em;color:var(--muted)}
+  .row-r{display:inline-flex;align-items:center;gap:18px}
+  .dr{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .dr .dt{flex:1;min-width:0;cursor:pointer}
+  .dr .dt b{display:block;font-weight:700;text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dr .dt span{font-size:12px;color:var(--muted)}
+  .dr .dt:hover b{text-decoration:underline;text-underline-offset:3px}
+  #draftList .cnone{margin:18px 0 6px}
+  .imgbox{width:auto;max-width:calc(100vw - 40px);padding:20px}
+  .imgwrap{position:relative;height:min(calc(100dvh - 175px),680px);aspect-ratio:9/16;max-width:100%;margin:0 auto;background:var(--line)}
+  .imgwrap img{width:100%;height:100%;display:block;object-fit:contain}
+  .imgwrap img:not([src]){visibility:hidden}
+  .imgwrap span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  #imgVeil .row{margin-top:16px;justify-content:space-between}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   html,body{margin:0}
@@ -211,7 +224,10 @@
     <form id="postForm">
       <div class="row">
         <button type="button" class="ghost" data-close>vazgeç</button>
-        <button class="go" id="postBtn">Paylaş</button>
+        <span class="row-r">
+          <button type="button" class="ghost" id="draftBtn">taslağa kaydet</button>
+          <button class="go" id="postBtn">Paylaş</button>
+        </span>
       </div>
       <h3 id="postHead">Yeni şiir</h3>
       <input class="field title-in" type="text" id="pTitle" placeholder="Başlık (isteğe bağlı)" autocomplete="off">
@@ -222,6 +238,7 @@
         <button type="button" class="ghost" id="pPick">+ fotoğraf ekle</button>
         <img id="pPrev" alt="">
         <button type="button" class="ghost rm" id="pRm">kaldır</button>
+        <button type="button" class="ghost" id="draftsBtn" style="margin-left:auto">taslaklar</button>
       </div>
       <div class="msg" id="postMsg"></div>
     </form>
@@ -245,6 +262,30 @@
       <button class="go" id="setupBtn">Kaydet</button>
     </div>
   </form>
+</div>
+
+<!-- taslaklar -->
+<div class="veil" id="draftVeil">
+  <div class="box">
+    <h3>Taslaklar</h3>
+    <p class="lead">Yalnızca sen görürsün. Açınca kaldığın yerden devam edersin.</p>
+    <div id="draftList"></div>
+    <div class="row"><button type="button" class="ghost" data-close>kapat</button></div>
+  </div>
+</div>
+
+<!-- şiiri resim olarak paylaş -->
+<div class="veil" id="imgVeil">
+  <div class="box imgbox">
+    <div class="imgwrap"><img id="imgPrev" alt="şiirin paylaşım görseli"><span id="imgWait">hazırlanıyor…</span></div>
+    <div class="row">
+      <button type="button" class="ghost" data-close>kapat</button>
+      <span class="row-r">
+        <button type="button" class="ghost" id="imgSave">indir</button>
+        <button type="button" class="go" id="imgShare">Paylaş</button>
+      </span>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -313,6 +354,35 @@
   async function writeJson(path, obj, message, sha, tok){
     return writeFile(path, b64FromText(JSON.stringify(obj, null, 2) + '\n'), message, sha, tok);
   }
+  // birden çok dosyayı tek seferde kaydet/sil (changes: [{path, b64} | {path, del:true}])
+  const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}/`;
+  async function ghr(path, opts={}){
+    const r = await fetch(REPO_API + path, {...opts, cache:'no-store', headers:{
+      'Accept':'application/vnd.github+json', 'Authorization':`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28', ...(opts.headers||{})}});
+    if (!r.ok){ const e = new Error('GitHub '+r.status); e.status=r.status; throw e; }
+    return r.json();
+  }
+  async function commitFiles(changes, message){
+    const blobs = await Promise.all(changes.map(c => c.del ? null : ghr('git/blobs', {method:'POST', body: JSON.stringify({content:c.b64, encoding:'base64'})})));
+    for (let i=0;i<3;i++){
+      const ref = await ghr('git/ref/heads/main');
+      const base = await ghr('git/commits/' + ref.object.sha);
+      let tree = changes.map((c, k) => ({path:c.path, mode:'100644', type:'blob', sha: c.del ? null : blobs[k].sha}));
+      const dels = tree.filter(t => !t.sha);
+      if (dels.length){ // olmayan dosyayı silmeye çalışma
+        const cur = await ghr(`git/trees/${base.tree.sha}?recursive=1`);
+        const have = new Set(cur.tree.map(t => t.path));
+        tree = tree.filter(t => t.sha || have.has(t.path));
+      }
+      if (!tree.length) return;
+      const t = await ghr('git/trees', {method:'POST', body: JSON.stringify({base_tree: base.tree.sha, tree})});
+      const c = await ghr('git/commits', {method:'POST', body: JSON.stringify({message, tree:t.sha, parents:[ref.object.sha]})});
+      try { await ghr('git/refs/heads/main', {method:'PATCH', body: JSON.stringify({sha:c.sha})}); return; }
+      catch(e){ if (e.status !== 422 && e.status !== 409) throw e; }
+    }
+    throw new Error('Kaydedilemedi, tekrar dene.');
+  }
+
   async function updatePosts(mutate, message){
     for (let i=0;i<3;i++){
       const {data, sha} = await readJson('posts.json');
@@ -429,6 +499,7 @@
         ${long ? `<button class="more" data-more>Devamını oku</button>` : ''}
         <div class="foot">
           <span class="date">${fmt(p.date)}</span>
+          <button class="act" data-img="${esc(p.id)}">Görsel</button>
           <button class="act" data-share="${esc(p.id)}">Paylaş</button>
           ${token ? `<button class="act" data-edit="${esc(p.id)}">Düzenle</button><button class="act" data-del="${esc(p.id)}">Sil</button>` : ''}
         </div>
@@ -468,6 +539,7 @@
       const r = await fetch('posts.json?t=' + Date.now()).catch(()=>null); posts = r && r.ok ? await r.json() : [];
     }
     render();
+    if (token) ensureOg();
   }
 
   // --- pencereler ---
@@ -502,7 +574,7 @@
       msg.textContent = err.message === 'nokur' ? 'Kurulum henüz yapılmamış.' : 'Şifre yanlış.';
     } finally { btn.disabled = false; }
   };
-  function logout(){ token=''; localStorage.removeItem(TOKEN_KEY); renderTop(); render(); }
+  function logout(){ token=''; drafts = null; draftId = null;localStorage.removeItem(TOKEN_KEY); renderTop(); render(); }
 
   // --- ilk kurulum ---
   $('setupForm').onsubmit = async e => {
@@ -535,13 +607,16 @@
   $('pPick').onclick = () => $('pImg').click();
   $('pImg').onchange = () => { imgFile = $('pImg').files[0] || null; if (imgFile){ dropImg=false; showPrev(URL.createObjectURL(imgFile)); } };
   $('pRm').onclick = () => { imgFile=null; dropImg=true; $('pImg').value=''; showPrev(null); };
-  function openPost(p){
-    editingId = p ? p.id : null; imgFile = null; dropImg = false; $('pImg').value='';
-    $('postHead').textContent = p ? 'Şiiri düzenle' : 'Yeni şiir';
+  function openPost(p, draft){
+    editingId = p ? p.id : null; draftId = draft ? draft.id : null; imgFile = null; dropImg = false; $('pImg').value='';
+    $('postHead').textContent = p ? 'Şiiri düzenle' : draft ? 'Taslak' : 'Yeni şiir';
     $('postBtn').textContent = p ? 'Kaydet' : 'Paylaş';
-    $('pTitle').value = p ? (p.title||'') : ''; $('pText').value = p ? p.text : ''; $('postMsg').textContent='';
+    const src = p || draft;
+    $('pTitle').value = src ? (src.title||'') : ''; $('pText').value = src ? src.text : ''; $('postMsg').textContent='';
+    $('draftBtn').hidden = !!p; $('draftsBtn').hidden = !!p;
     showPrev(p && p.image ? p.image : null);
     open('postVeil', 'pText');
+    if (!p && drafts === null) loadDrafts();
   }
   function shrink(file){
     return new Promise((res, rej) => {
@@ -569,16 +644,27 @@
       }
       msg.textContent = 'kaydediliyor…';
       const label = (title || text.split('\n')[0]).slice(0,60);
+      // bağlantı önizlemesi (olmazsa şiir yine kaydedilir; sonraki girişte tamamlanır)
+      const old = editingId ? posts.find(p => p.id === id) : null;
+      const date = old ? old.date : new Date().toISOString();
+      let og = old && old.og;
+      if (!old || !old.og || old.title !== title || old.text !== text){
+        try { msg.textContent = 'önizleme hazırlanıyor…'; const r = await ogFiles({id, date, title, text}, old && old.og); await commitFiles(r.files, 'Önizleme: ' + label); og = r.ver; }
+        catch(err){ console.warn('önizleme hazırlanamadı', err); }
+        msg.textContent = 'kaydediliyor…';
+      }
       if (editingId){
         posts = await updatePosts(list => list.map(p => {
           if (p.id !== id) return p;
           const n = {...p, title, text};
+          if (og) n.og = og;
           if (image) n.image = image; else if (dropImg) delete n.image;
           return n;
         }), 'Düzenlendi: ' + label);
       } else {
-        const post = {id, date:new Date().toISOString(), title, text, ...(image ? {image} : {})};
+        const post = {id, date, title, text, ...(image ? {image} : {}), ...(og ? {og} : {})};
         posts = await updatePosts(list => [post, ...list], 'Yeni şiir: ' + label);
+        if (draftId){ const dId = draftId; draftId = null; updateDrafts(list => list.filter(x => x.id !== dId)).catch(() => toast('Şiir paylaşıldı ama taslak silinemedi.')); }
       }
       if (localImg) posts = posts.map(p => p.id === id ? {...p, _localImg: localImg} : p);
       close('postVeil'); render(); window.scrollTo({top:0, behavior:'smooth'});
@@ -586,6 +672,260 @@
     } catch(err){
       msg.textContent = err.status === 401 ? 'Oturum geçersiz; çıkış yapıp tekrar gir.' : (err.message || 'Bir sorun oldu.');
     } finally { btn.disabled = false; }
+  };
+
+  // --- şiir görselleri (paylaşım resmi + bağlantı önizlemesi) ---
+  const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
+  const SITE = location.host;
+  const PAPER = {bg:'#fbf8f1', ink:'#0b0b0c', muted:'#8a8a8f', line:'#e2dccf'};
+  const fmtDay = iso => new Date(iso).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
+  async function fontsReady(){
+    try { await Promise.all(['700 80px Inter','500 24px Inter','600 24px Inter','400 40px Newsreader','italic 400 40px Newsreader'].map(f => document.fonts.load(f))); } catch(_){}
+  }
+  function grain(x, W, H, amt){
+    const d = x.getImageData(0, 0, W, H), a = d.data;
+    for (let i = 0; i < a.length; i += 4){ const n = (Math.random() - .5) * amt; a[i] += n; a[i+1] += n; a[i+2] += n; }
+    x.putImageData(d, 0, 0);
+  }
+  const spacing = (x, v) => { if ('letterSpacing' in x) x.letterSpacing = v; };
+  function wrapWords(x, text, maxW){
+    const out = []; let cur = '';
+    for (const w of text.split(/\s+/).filter(Boolean)){
+      const t = cur ? cur + ' ' + w : w;
+      if (!cur || x.measureText(t).width <= maxW) cur = t; else { out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function layoutPoem(x, raw, maxW, indent){
+    const out = [];
+    for (const r of raw){
+      if (!r.trim()){ if (out.length && !out[out.length-1].gap) out.push({gap:true}); continue; }
+      wrapWords(x, r.trim(), maxW - indent).forEach((t, i) => out.push({t, ind: i > 0}));
+    }
+    while (out.length && out[out.length-1].gap) out.pop();
+    return out;
+  }
+  const poemH = (lines, LH) => lines.reduce((h, l) => h + (l.gap ? LH * .6 : LH), 0);
+  function ellipsize(x, s, maxW){
+    if (x.measureText(s).width <= maxW) return s;
+    while (s.length && x.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s.trimEnd() + '…';
+  }
+
+  // Instagram hikâyesi boyutunda (1080×1920) kâğıt dokulu şiir kartı
+  async function storyCanvas(p){
+    await fontsReady();
+    const W = 1080, H = 1920, M = 120, CW = W - 2*M, C = PAPER;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.fillStyle = C.bg; x.fillRect(0, 0, W, H); grain(x, W, H, 9);
+    x.textBaseline = 'alphabetic';
+    // üst: tarih
+    x.fillStyle = C.muted; x.font = '500 26px Inter'; spacing(x, '5px');
+    x.fillText(fmtDay(p.date).toLocaleUpperCase('tr'), M, 190); spacing(x, '0px');
+    // başlık
+    const title = (p.title || '').toLocaleUpperCase('tr');
+    let T = 92, tl = [];
+    if (title){ for (; T >= 56; T -= 4){ x.font = `700 ${T}px Inter`; spacing(x, `${(-T*0.02).toFixed(1)}px`); tl = wrapWords(x, title, CW); if (tl.length <= 3) break; } T = Math.max(T, 56); }
+    const tLH = T * 1.08, titleH = title ? tl.length * tLH + 40 + 6 + 72 : 0;
+    // şiir: sığana kadar küçült, yine sığmazsa kes
+    const top = 290, bottom = H - 300, avail = bottom - top - titleH, raw = p.text.split('\n');
+    let S = 50, LH, lines, cut = false;
+    for (; S >= 30; S -= 2){ x.font = `400 ${S}px Newsreader`; LH = S * 1.5; lines = layoutPoem(x, raw, CW, S * 1.2); if (poemH(lines, LH) <= avail) break; }
+    if (S < 30){
+      S = 30; LH = 45; x.font = `400 ${S}px Newsreader`; lines = layoutPoem(x, raw, CW, S * 1.2); cut = true;
+      while (lines.length && poemH(lines, LH) + LH * 1.4 > avail) lines.pop();
+      while (lines.length && lines[lines.length-1].gap) lines.pop();
+    }
+    const total = titleH + poemH(lines, LH) + (cut ? LH * 1.4 : 0);
+    let y = top + Math.max(0, (bottom - top - total) / 2) * 0.75;
+    if (title){
+      x.fillStyle = C.ink; x.font = `700 ${T}px Inter`; spacing(x, `${(-T*0.02).toFixed(1)}px`);
+      for (const l of tl){ x.fillText(l, M, y + T * .9); y += tLH; }
+      spacing(x, '0px'); y += 40; x.fillRect(M, y, 84, 6); y += 6 + 72;
+    }
+    x.fillStyle = C.ink; x.font = `400 ${S}px Newsreader`;
+    for (const l of lines){
+      if (l.gap){ y += LH * .6; continue; }
+      x.fillText(l.t, M + (l.ind ? S * 1.2 : 0), y + LH * .72); y += LH;
+    }
+    if (cut){ y += LH * .4; x.fillStyle = C.muted; x.font = `italic 400 ${S}px Newsreader`; x.fillText('… devamı sitede', M, y + LH * .72); }
+    // alt: site adresi
+    x.fillStyle = C.line; x.fillRect(M, H - 232, CW, 2);
+    x.fillStyle = C.muted; x.font = '600 24px Inter'; spacing(x, '4px');
+    x.fillText(ellipsize(x, SITE, CW), M, H - 172); spacing(x, '0px');
+    return c;
+  }
+
+  // bağlantı önizlemesi (1200×630): WhatsApp, Instagram, X…
+  async function ogCanvas(p){
+    await fontsReady();
+    const W = 1200, H = 630, M = 84, CW = W - 2*M, C = PAPER;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.fillStyle = C.bg; x.fillRect(0, 0, W, H); grain(x, W, H, 9);
+    const all = p.text.split('\n').map(s => s.trim());
+    const title = (p.title || all.find(Boolean) || 'şiir').toLocaleUpperCase('tr');
+    let rest = all; if (!p.title){ const k = all.findIndex(Boolean); rest = all.slice(k + 1); }
+    let T = 64, tl;
+    for (; T >= 44; T -= 4){ x.font = `700 ${T}px Inter`; spacing(x, `${(-T*0.02).toFixed(1)}px`); tl = wrapWords(x, title, CW); if (tl.length <= 2) break; }
+    T = Math.max(T, 44); tl = tl.slice(0, 2); if (tl.length === 2) tl[1] = ellipsize(x, tl[1], CW);
+    let y = M;
+    x.fillStyle = C.ink;
+    for (const l of tl){ x.fillText(l, M, y + T * .9); y += T * 1.08; }
+    spacing(x, '0px'); y += 26; x.fillRect(M, y, 64, 5); y += 5 + 40;
+    x.font = '400 34px Newsreader'; const LH = 50;
+    for (const l of rest){
+      if (y + LH > H - 110) break;
+      if (!l){ y += LH * .5; continue; }
+      x.fillText(ellipsize(x, l, CW), M, y + LH * .72); y += LH;
+    }
+    x.fillStyle = C.muted; x.font = '600 20px Inter'; spacing(x, '4px');
+    x.fillText(SITE, M, H - 58); spacing(x, '0px');
+    return c;
+  }
+  const canvasBlob = (c, q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Görsel oluşturulamadı.')), 'image/jpeg', q));
+  const slug = p => (p.title || p.text.split('\n').find(s => s.trim()) || 'siir').toLocaleLowerCase('tr')
+    .replace(/[çğıöşü]/g, ch => ({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u'}[ch])).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'siir';
+
+  // paylaşım resmi penceresi
+  let imgBlob = null, imgName = '';
+  async function openImage(p){
+    imgBlob = null; $('imgPrev').removeAttribute('src'); $('imgWait').style.display = '';
+    $('imgShare').hidden = !(navigator.canShare && navigator.canShare({files:[new File([''], 'a.jpg', {type:'image/jpeg'})]}));
+    open('imgVeil');
+    try {
+      imgBlob = await canvasBlob(await storyCanvas(p), 0.92); imgName = slug(p) + '.jpg';
+      $('imgPrev').src = URL.createObjectURL(imgBlob); $('imgWait').style.display = 'none';
+    } catch(err){ $('imgWait').textContent = 'oluşturulamadı'; }
+  }
+  $('imgShare').onclick = async () => {
+    if (!imgBlob) return;
+    try { await navigator.share({files:[new File([imgBlob], imgName, {type:'image/jpeg'})]}); } catch(_){}
+  };
+  $('imgSave').onclick = () => {
+    if (!imgBlob) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(imgBlob); a.download = imgName;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  // her şiire ayrı küçük sayfa: bağlantı paylaşılınca önizlemede şiir görünsün
+  function sharePage(p, ver){
+    const lines = p.text.split('\n').map(s => s.trim()).filter(Boolean);
+    const title = p.title || lines[0] || 'şiir';
+    const desc = (p.title ? lines : lines.slice(1)).join(' / ').slice(0, 180);
+    const img = `${BASE}og/${p.id}-${ver}.jpg`, page = `${BASE}s/${p.id}.html`, back = `../#p-${p.id}`;
+    return `<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>${esc(title)} · şiirler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="şiirler">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="${esc(page)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="${esc(BASE + '#p-' + p.id)}">
+<meta http-equiv="refresh" content="0; url=${esc(back)}">
+<script>location.replace(${JSON.stringify(back)})<\/script>
+</head><body style="background:#fbf8f1;font-family:Georgia,serif"><a href="${esc(back)}">${esc(title)}</a></body></html>
+`;
+  }
+  async function ogFiles(p, oldVer){
+    const ver = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const jpg = await canvasBlob(await ogCanvas(p), 0.88);
+    const files = [
+      {path:`og/${p.id}-${ver}.jpg`, b64: b64FromBytes(await jpg.arrayBuffer())},
+      {path:`s/${p.id}.html`, b64: b64FromText(sharePage(p, ver))}
+    ];
+    if (oldVer) files.push({path:`og/${p.id}-${oldVer}.jpg`, del:true});
+    return {ver, files};
+  }
+  // girişte: önizlemesi olmayan eski şiirlerinkini bir kerede hazırla
+  let ogBusy = false;
+  async function ensureOg(){
+    if (!token || ogBusy || sessionStorage.getItem('siir_og_denendi')) return;
+    const need = posts.filter(p => !p.og);
+    if (!need.length) return;
+    ogBusy = true; sessionStorage.setItem('siir_og_denendi', '1');
+    try {
+      toast('Bağlantı önizlemeleri hazırlanıyor…');
+      const vers = {}, files = [];
+      for (const p of need){ const r = await ogFiles(p); vers[p.id] = r.ver; files.push(...r.files); }
+      await commitFiles(files, 'Bağlantı önizlemeleri');
+      posts = await updatePosts(list => list.map(p => vers[p.id] && !p.og ? {...p, og: vers[p.id]} : p), 'Bağlantı önizlemeleri');
+      render(); toast('Bağlantı önizlemeleri hazır.');
+    } catch(err){ console.warn('önizleme hazırlanamadı', err); }
+    finally { ogBusy = false; }
+  }
+  const shareUrl = p => p.og ? `${BASE}s/${p.id}.html` : `${BASE}#p-${p.id}`;
+
+  // --- taslaklar: giriş anahtarıyla kilitlenip drafts.json'a yazılır, yalnız sen açabilirsin ---
+  let drafts = null, draftId = null;
+  async function draftKey(){
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('siir-taslak:' + token));
+    return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt','decrypt']);
+  }
+  async function readDrafts(){
+    const {data, sha} = await readJson('drafts.json');
+    if (!data) return {list: [], sha};
+    const key = await draftKey();
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv: bytesFromB64(data.iv)}, key, bytesFromB64(data.ct));
+    return {list: JSON.parse(new TextDecoder().decode(pt)), sha};
+  }
+  async function updateDrafts(mutate){
+    for (let i=0;i<3;i++){
+      const {list, sha} = await readDrafts();
+      const next = mutate(list);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await draftKey(), new TextEncoder().encode(JSON.stringify(next)));
+      try { await writeJson('drafts.json', {v:1, iv: b64FromBytes(iv), ct: b64FromBytes(ct)}, 'Taslaklar güncellendi', sha); drafts = next; paintDraftCount(); return next; }
+      catch(e){ if (e.status !== 409 && e.status !== 422) throw e; }
+    }
+    throw new Error('Taslak kaydedilemedi, tekrar dene.');
+  }
+  function paintDraftCount(){ $('draftsBtn').textContent = drafts && drafts.length ? `taslaklar (${drafts.length})` : 'taslaklar'; }
+  async function loadDrafts(){
+    try { drafts = (await readDrafts()).list; } catch(e){ drafts = drafts || []; if (e.name === 'OperationError') toast('Taslaklar açılamadı (anahtar değişmiş olabilir).'); }
+    paintDraftCount();
+  }
+  function renderDrafts(){
+    const box = $('draftList');
+    if (!drafts || !drafts.length){ box.innerHTML = '<p class="cnone">Henüz taslak yok.</p>'; return; }
+    box.innerHTML = drafts.slice().sort((a, b) => b.updated.localeCompare(a.updated)).map(d => `
+      <div class="dr"><div class="dt" data-open-draft="${esc(d.id)}"><b>${esc(d.title || d.text.split('\n').find(s => s.trim()) || 'adsız')}</b><span>${ago(d.updated)}</span></div>
+      <button class="act" data-del-draft="${esc(d.id)}">Sil</button></div>`).join('');
+  }
+  $('draftsBtn').onclick = async () => { renderDrafts(); open('draftVeil'); if (drafts === null){ await loadDrafts(); renderDrafts(); } };
+  $('draftList').addEventListener('click', async e => {
+    const o = e.target.closest('[data-open-draft]'), d = e.target.closest('[data-del-draft]');
+    if (o){
+      const dr = drafts.find(x => x.id === o.dataset.openDraft); if (!dr) return;
+      close('draftVeil'); openPost(null, dr);
+    }
+    if (d){
+      if (d.dataset.sure !== '1'){ d.dataset.sure = '1'; d.classList.add('danger'); d.textContent = 'Emin misin?'; return; }
+      d.textContent = 'Siliniyor…';
+      try { await updateDrafts(list => list.filter(x => x.id !== d.dataset.delDraft)); renderDrafts(); toast('Taslak silindi.'); }
+      catch(err){ toast(err.message || 'Silinemedi.'); renderDrafts(); }
+    }
+  });
+  $('draftBtn').onclick = async () => {
+    const text = $('pText').value.replace(/\s+$/,''), title = $('pTitle').value.trim(), msg = $('postMsg'), btn = $('draftBtn');
+    if (!text.trim() && !title){ msg.textContent = 'Boş taslak kaydedilmez.'; return; }
+    btn.disabled = true; msg.textContent = 'taslak kaydediliyor…';
+    try {
+      const id = draftId || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+      const d = {id, title, text, updated: new Date().toISOString()};
+      await updateDrafts(list => [...list.filter(x => x.id !== id), d]);
+      draftId = null; close('postVeil');
+      toast(imgFile ? 'Taslak kaydedildi (fotoğraf taslakta saklanmaz).' : 'Taslak kaydedildi.');
+    } catch(err){ msg.textContent = err.status === 401 ? 'Oturum geçersiz; çıkış yapıp tekrar gir.' : (err.message || 'Kaydedilemedi.'); }
+    finally { btn.disabled = false; }
   };
 
   // --- beğeni + anonim yorum (Firebase) ---
@@ -630,7 +970,7 @@
   const pendingReads = [], readTimers = new Map();
   const readLog = (() => { try { return JSON.parse(localStorage.getItem(READ_KEY)) || {}; } catch(_){ return {}; } })();
   async function countRead(pid){
-    if (token) return;
+    if (token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
     if (Date.now() - (readLog[pid] || 0) < READ_GAP) return;
     if (!db){ if (!pendingReads.includes(pid)) pendingReads.push(pid); return; }
     readLog[pid] = Date.now(); localStorage.setItem(READ_KEY, JSON.stringify(readLog));
@@ -737,10 +1077,12 @@
     }
     const more = e.target.closest('[data-more]');
     if (more){ more.previousElementSibling.classList.remove('clamp'); more.remove(); return; }
+    const im = e.target.closest('[data-img]');
+    if (im){ const p = posts.find(x => x.id === im.dataset.img); if (p) openImage(p); return; }
     const sh = e.target.closest('[data-share]'), ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (sh){
       const p = posts.find(x => x.id === sh.dataset.share);
-      const url = location.origin + location.pathname + '#p-' + p.id;
+      const url = shareUrl(p);
       try {
         if (navigator.share) await navigator.share({title: p.title || 'şiir', url});
         else { await navigator.clipboard.writeText(url); toast('Bağlantı kopyalandı.'); }
@@ -754,7 +1096,12 @@
       try {
         const gone = posts.find(p => p.id === id);
         posts = await updatePosts(list => list.filter(p => p.id !== id), 'Silindi');
-        if (gone && gone.image){ const f = await gh(gone.image).catch(()=>null); if (f) await gh(gone.image, {method:'DELETE', body: JSON.stringify({message:'Fotoğraf silindi', sha:f.sha})}).catch(()=>{}); }
+        if (gone){
+          const rm = [{path:`s/${id}.html`, del:true}];
+          if (gone.og) rm.push({path:`og/${id}-${gone.og}.jpg`, del:true});
+          if (gone.image) rm.push({path:gone.image, del:true});
+          await commitFiles(rm, 'Silindi: dosyalar').catch(()=>{});
+        }
         render(); toast('Silindi.');
       } catch(err){ toast('Silinemedi.'); render(); }
     }
