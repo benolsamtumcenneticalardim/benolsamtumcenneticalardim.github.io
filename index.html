@@ -361,7 +361,7 @@
         : `<div class="empty"><p>Yakında</p></div>`;
       return;
     }
-    const fmt = iso => new Date(iso).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
+    const fmt = iso => { const d = new Date(iso); return d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'}) + ' · ' + d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}); };
     const list = query ? posts.filter(p => norm((p.title || '') + '\n' + p.text).includes(query)) : posts;
     if (query && !list.length){ feed.innerHTML = `<div class="empty"><p>Sonuç yok</p></div>`; return; }
     feed.innerHTML = (query ? `<div class="count">${list.length} şiir bulundu</div>` : '') + list.map((p, i) => {
