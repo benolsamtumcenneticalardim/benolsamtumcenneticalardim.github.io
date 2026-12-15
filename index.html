@@ -130,6 +130,12 @@
   .cform .msg{margin:0}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 
+  /* alt bilgi */
+  .site-foot{margin-top:24px;padding-top:48px;border-top:1px solid var(--line);text-align:center}
+  .site-foot .orn{display:block;width:7px;height:7px;margin:0 auto 26px;background:var(--ink);transform:rotate(45deg)}
+  .site-foot p{margin:0 auto;max-width:21em;font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.5;color:var(--soft);text-wrap:balance}
+  .site-foot b{font-style:normal;font-weight:500;color:var(--ink)}
+
   .empty{padding:14vh 0;color:var(--muted)}
   .empty p{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.025em;text-transform:uppercase;color:var(--faint);margin:0 0 28px;line-height:1.1}
   .bigbtn{background:var(--ink);color:var(--on-ink);border:0;padding:15px 26px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
@@ -179,6 +185,8 @@
     .act{padding:9px 0}
     .social{margin-top:4px}
     .votes{gap:22px}
+    .site-foot{margin-top:12px;padding-top:40px}
+    .site-foot p{font-size:19px}
     .post .ph{margin:0 -22px 26px;width:calc(100% + 44px);max-width:none}
     .fab{display:flex}
     .top .newchip{display:none}
@@ -205,7 +213,13 @@
   <div class="top" id="top"></div>
 </header>
 
-<main><div class="feed" id="feed"></div></main>
+<main>
+  <div class="feed" id="feed"></div>
+  <footer class="site-foot">
+    <span class="orn" aria-hidden="true"></span>
+    <p><b>Ahmet Efe Akın’ın</b> beğendiği ve yazdığı şiir koleksiyonları</p>
+  </footer>
+</main>
 
 <button class="fab" id="fab" aria-label="yeni şiir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
