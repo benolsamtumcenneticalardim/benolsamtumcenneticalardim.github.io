@@ -81,6 +81,8 @@
   .cm .cdel{margin-left:auto;font-size:11px;padding:0}
   .cm p{margin:6px 0 0;font-family:var(--serif);font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word}
   .cnone{color:var(--muted);font-size:14px;margin:14px 0 0}
+  .poem a,.cm p a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;overflow-wrap:anywhere}
+  .poem a:hover,.cm p a:hover{text-decoration-thickness:2px}
   .cform{margin-top:8px;position:relative}
   .cform .field{font-size:16px}
   .cform textarea.field{min-height:84px;font-size:17px;border-bottom:1px solid var(--line);margin-top:4px}
@@ -325,7 +327,21 @@
     while ((k = n.indexOf(query, i)) !== -1){ out += esc(s.slice(i, k)) + '<mark>' + esc(s.slice(k, k + query.length)) + '</mark>'; i = k + query.length; }
     return out + esc(s.slice(i));
   }
-  const poemHtml = text => text.split('\n').map(l => l.trim() ? `<span class="ln">${hl(l)}</span>` : '<span class="gap"></span>').join('');
+  // metindeki bağlantıları tıklanabilir yap (fmt: düz metni HTML'e çeviren fonksiyon)
+  const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+  function linkify(s, fmt){
+    let out = '', i = 0, m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(s))){
+      const u = m[0].replace(/[.,;:!?)\]}»]+$/, '');
+      if (!u.replace(/^(https?:\/\/|www\.)/i, '')) continue;
+      const href = /^www\./i.test(u) ? 'https://' + u : u;
+      out += fmt(s.slice(i, m.index)) + `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${fmt(u)}</a>`;
+      i = m.index + u.length;
+    }
+    return out + fmt(s.slice(i));
+  }
+  const poemHtml = text => text.split('\n').map(l => l.trim() ? `<span class="ln">${linkify(l, hl)}</span>` : '<span class="gap"></span>').join('');
 
   function renderTop(){
     const top = $('top');
@@ -560,7 +576,7 @@
       if (list.dataset.sig !== sig){
         list.dataset.sig = sig;
         list.innerHTML = cs.length ? cs.map(c => `
-          <div class="cm"><div class="who">${esc(c.name || 'Anonim')}<span class="when">${ago(c.at)}</span>${token ? `<button class="act cdel" data-cdel="${esc(c.id)}">Sil</button>` : ''}</div><p>${esc(c.text)}</p></div>`).join('')
+          <div class="cm"><div class="who">${esc(c.name || 'Anonim')}<span class="when">${ago(c.at)}</span>${token ? `<button class="act cdel" data-cdel="${esc(c.id)}">Sil</button>` : ''}</div><p>${linkify(c.text, esc)}</p></div>`).join('')
           : '<p class="cnone">Henüz yorum yok. İlk yorumu sen yaz.</p>';
       }
       el.querySelector('.comments').classList.toggle('open', openC.has(pid));
