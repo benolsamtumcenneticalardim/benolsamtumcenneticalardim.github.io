@@ -1070,7 +1070,8 @@
   })();
   function logEvent(pid, type){
     if (!db || token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
-    devInfo.then(dv => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv, at: fs.serverTimestamp()})).catch(()=>{});
+    devInfo.catch(() => '').then(dv => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv: String(dv || '').slice(0, 100), at: fs.serverTimestamp()}))
+      .catch(err => console.warn('olay kaydedilemedi', err));
   }
 
   async function social(){
