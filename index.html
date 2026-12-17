@@ -59,7 +59,7 @@
   .st-ev .t{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:12.5em}
   .st-ev .k{font-weight:700;white-space:nowrap;min-width:6.5em}
   .st-ev .x{flex:1;min-width:0;overflow-wrap:anywhere}
-  .st-ev .v{color:var(--muted);font-size:12px;white-space:nowrap}
+  .st-ev .v{color:var(--muted);font-size:12px}
   @media (max-width:640px){ .st-ev{flex-wrap:wrap;gap:2px 10px} .st-ev .t{min-width:0;width:100%} }
   .imgbox{width:auto;max-width:calc(100vw - 40px);padding:20px}
   .imgwrap{position:relative;height:min(calc(100dvh - 175px),680px);aspect-ratio:9/16;max-width:100%;margin:0 auto;background:var(--line)}
@@ -1029,9 +1029,48 @@
     return v;
   })();
   const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'm' : 'd';
+  // cihaz bilgisi: model (Android'de tarayıcı söylerse), işletim sistemi, tarayıcı. iPhone modeli gizli; ekran boyutundan grup tahmini.
+  const SAMSUNG = {S911:'S23',S916:'S23+',S918:'S23 Ultra',S921:'S24',S926:'S24+',S928:'S24 Ultra',S931:'S25',S936:'S25+',S937:'S25 Edge',S938:'S25 Ultra',
+    S901:'S22',S906:'S22+',S908:'S22 Ultra',S711:'S23 FE',S721:'S24 FE',S731:'S25 FE',G991:'S21',G996:'S21+',G998:'S21 Ultra',G990:'S21 FE',G781:'S20 FE',
+    F946:'Z Fold5',F731:'Z Flip5',F956:'Z Fold6',F741:'Z Flip6',F966:'Z Fold7',F766:'Z Flip7',A057:'A05s'};
+  const IPHONE = {'320x568':'SE 1 / 5s','375x667':'SE 2-3 / 6-8','414x736':'6-8 Plus','375x812':'X / XS / 11 Pro / 12-13 mini','414x896':'XR / 11 / XS Max / 11 Pro Max',
+    '390x844':'12 / 13 / 14 / 16e','428x926':'12-13 Pro Max / 14 Plus','393x852':'14 Pro / 15 / 15 Pro / 16','430x932':'14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus',
+    '402x874':'16 Pro / 17 / 17 Pro','440x956':'16 Pro Max / 17 Pro Max','420x912':'Air'};
+  function modelName(code){
+    const m = code.match(/^SM-([A-Z])(\d{3})/); if (!m) return code;
+    const k = m[1] + m[2], n = SAMSUNG[k] || ((m[1] === 'A' || m[1] === 'M') ? m[1] + m[2].slice(0, 2) : '');
+    return n ? `Galaxy ${n} (${code})` : code;
+  }
+  const devInfo = (async () => {
+    const ua = navigator.userAgent; let model = '', os = '', br = '';
+    let hi = null;
+    try { if (navigator.userAgentData) hi = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); } catch(_){}
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios){
+      const o = ua.match(/OS (\d+)[_.]\d+/), sv = ua.match(/Version\/(\d+)/);
+      os = 'iOS ' + (sv && +sv[1] >= 26 ? sv[1] : (o ? o[1] : ''));
+      if (/iPad|Macintosh/.test(ua)) model = 'iPad';
+      else { const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height), g = IPHONE[w + 'x' + h]; model = g ? `iPhone (${g} boyutu)` : 'iPhone'; }
+    } else if (/Android/.test(ua)){
+      const pv = hi && hi.platformVersion ? hi.platformVersion.split('.')[0] : (ua.match(/Android (\d+)/) || [])[1];
+      os = 'Android' + (pv ? ' ' + pv : '');
+      let code = (hi && hi.model) || (ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/) || [])[1] || '';
+      if (code === 'K') code = '';
+      code = code.replace(/^SAMSUNG\s+/i, '').trim();
+      model = code ? modelName(code) : 'Android telefon (model gizli)';
+    } else if (/Windows/.test(ua)){
+      os = hi && hi.platformVersion ? (+hi.platformVersion.split('.')[0] >= 13 ? 'Windows 11' : 'Windows 10') : 'Windows';
+    } else if (/Macintosh/.test(ua)) os = 'Mac';
+    else if (/CrOS/.test(ua)) os = 'ChromeOS';
+    else if (/Linux/.test(ua)) os = 'Linux';
+    br = /Instagram/.test(ua) ? 'Instagram içi' : /FBAN|FBAV/.test(ua) ? 'Facebook içi' : /SamsungBrowser/.test(ua) ? 'Samsung İnternet'
+      : /EdgA|EdgiOS|Edg\//.test(ua) ? 'Edge' : /OPR|OPiOS/.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? 'Yandex' : /FxiOS|Firefox/.test(ua) ? 'Firefox'
+      : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+    return [model, [os, br].filter(Boolean).join(', ')].filter(Boolean).join(' · ').slice(0, 100);
+  })();
   function logEvent(pid, type){
     if (!db || token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
-    fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, at: fs.serverTimestamp()}).catch(()=>{});
+    devInfo.then(dv => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv, at: fs.serverTimestamp()})).catch(()=>{});
   }
 
   async function social(){
@@ -1156,7 +1195,7 @@
       await adminAuth();
       const s = await fs.getDocs(fs.query(fs.collection(db, 'events'), fs.orderBy('at', 'desc'), fs.limit(2000)));
       statsEv = [];
-      s.forEach(d => { const x = d.data(); if (x.at) statsEv.push({post:x.post, type:x.type, v:x.v, d:x.d, at:x.at.toDate()}); });
+      s.forEach(d => { const x = d.data(); if (x.at) statsEv.push({post:x.post, type:x.type, v:x.v, d:x.d, dv:x.dv, at:x.at.toDate()}); });
       paintStats();
     } catch(err){
       if (err && err.code === 'permission-denied'){ box.innerHTML = '<p class="msg">Bu Google hesabı istatistik göremez. amtefeakn hesabıyla gir.</p>'; if (auth) fa.signOut(auth); }
@@ -1187,7 +1226,7 @@
       ${list.length ? list.slice(0, 500).map(e => `
         <div class="st-ev"><span class="t">${esc(fullTime(e.at))}</span><span class="k">${EV_NAME[e.type] || esc(e.type)}</span>
         <span class="x">${esc(postName(e.post))}${e.text ? ` — <i>${esc(e.text.slice(0, 140))}</i>` : ''}</span>
-        ${e.v ? `<span class="v">ziyaretçi ${esc(e.v)} · ${e.d === 'm' ? 'telefon' : 'bilgisayar'}</span>` : ''}</div>`).join('') : '<p class="cnone">Henüz kayıt yok.</p>'}`;
+        ${e.v ? `<span class="v">ziyaretçi ${esc(e.v)} · ${e.dv ? esc(e.dv) : (e.d === 'm' ? 'telefon' : 'bilgisayar')}</span>` : ''}</div>`).join('') : '<p class="cnone">Henüz kayıt yok.</p>'}`;
     $('stPost').onchange = e => { statsF.post = e.target.value; paintStats(); };
     $('stType').onchange = e => { statsF.type = e.target.value; paintStats(); };
   }
