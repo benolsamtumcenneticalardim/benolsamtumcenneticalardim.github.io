@@ -150,6 +150,7 @@
   .site-foot b{font-weight:700;color:var(--ink)}
   .site-foot .mail{display:inline-block;margin-top:8px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:1px;transition:color .2s,border-color .2s}
   .site-foot .mail:hover{color:var(--ink);border-color:var(--ink)}
+  .site-foot .note{margin-top:18px;font-family:var(--sans);font-size:12px;font-weight:400;line-height:1.5;letter-spacing:0;color:var(--muted)}
 
   .empty{padding:14vh 0;color:var(--muted)}
   .empty p{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.025em;text-transform:uppercase;color:var(--faint);margin:0 0 28px;line-height:1.1}
@@ -233,6 +234,7 @@
   <footer class="site-foot" id="siteFoot" hidden>
     <p><b>Ahmet Efe Akın</b></p>
     <a class="mail" id="mailLink" data-r="moc.liamg|nikaefetma"></a>
+    <p class="note">Bu site, okunma istatistiği için yaklaşık şehir ve cihaz bilgisini anonim olarak kaydeder.</p>
   </footer>
 </main>
 
@@ -1068,9 +1070,31 @@
       : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
     return [model, [os, br].filter(Boolean).join(', ')].filter(Boolean).join(' · ').slice(0, 100);
   })();
+  // yaklaşık şehir: IP'den tahmin (izin istenmez). IP kaydedilmez, yalnız şehir adı. Oturum başına bir sorgu.
+  const GEO_KEY = 'siir_sehir';
+  let geoP = null;
+  function geoCity(){
+    if (geoP) return geoP;
+    const cached = sessionStorage.getItem(GEO_KEY);
+    if (cached !== null) return geoP = Promise.resolve(cached);
+    const get = async (url, pick) => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3500);
+      try { const r = await fetch(url, {signal: ac.signal, credentials:'omit', referrerPolicy:'no-referrer'}); if (!r.ok) throw 0; return pick(await r.json()); }
+      finally { clearTimeout(t); }
+    };
+    const fmt = (city, region, country) => {
+      const place = city || region || '';
+      const tr = /^(Türkiye|Turkey|Turkiye)$/i.test(country || '');
+      return (tr ? place : [place, country].filter(Boolean).join(', ')).slice(0, 60);
+    };
+    return geoP = get('https://get.geojs.io/v1/ip/geo.json', j => fmt(j.city, j.region, j.country))
+      .catch(() => get('https://ipwho.is/', j => { if (j.success === false) throw 0; return fmt(j.city, j.region, j.country); }))
+      .catch(() => '')
+      .then(c => { try { sessionStorage.setItem(GEO_KEY, c); } catch(_){} return c; });
+  }
   function logEvent(pid, type){
     if (!db || token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
-    devInfo.catch(() => '').then(dv => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv: String(dv || '').slice(0, 100), at: fs.serverTimestamp()}))
+    Promise.all([devInfo.catch(() => ''), geoCity()]).then(([dv, loc]) => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv: String(dv || '').slice(0, 100), loc: String(loc || '').slice(0, 60), at: fs.serverTimestamp()}))
       .catch(err => console.warn('olay kaydedilemedi', err));
   }
 
@@ -1196,7 +1220,7 @@
       await adminAuth();
       const s = await fs.getDocs(fs.query(fs.collection(db, 'events'), fs.orderBy('at', 'desc'), fs.limit(2000)));
       statsEv = [];
-      s.forEach(d => { const x = d.data(); if (x.at) statsEv.push({post:x.post, type:x.type, v:x.v, d:x.d, dv:x.dv, at:x.at.toDate()}); });
+      s.forEach(d => { const x = d.data(); if (x.at) statsEv.push({post:x.post, type:x.type, v:x.v, d:x.d, dv:x.dv, loc:x.loc, at:x.at.toDate()}); });
       paintStats();
     } catch(err){
       if (err && err.code === 'permission-denied'){ box.innerHTML = '<p class="msg">Bu Google hesabı istatistik göremez. amtefeakn hesabıyla gir.</p>'; if (auth) fa.signOut(auth); }
@@ -1227,7 +1251,7 @@
       ${list.length ? list.slice(0, 500).map(e => `
         <div class="st-ev"><span class="t">${esc(fullTime(e.at))}</span><span class="k">${EV_NAME[e.type] || esc(e.type)}</span>
         <span class="x">${esc(postName(e.post))}${e.text ? ` — <i>${esc(e.text.slice(0, 140))}</i>` : ''}</span>
-        ${e.v ? `<span class="v">ziyaretçi ${esc(e.v)} · ${e.dv ? esc(e.dv) : (e.d === 'm' ? 'telefon' : 'bilgisayar')}</span>` : ''}</div>`).join('') : '<p class="cnone">Henüz kayıt yok.</p>'}`;
+        ${e.v ? `<span class="v">ziyaretçi ${esc(e.v)} · ${e.dv ? esc(e.dv) : (e.d === 'm' ? 'telefon' : 'bilgisayar')}${e.loc ? ` · ${esc(e.loc)} (tahmini)` : ''}</span>` : ''}</div>`).join('') : '<p class="cnone">Henüz kayıt yok.</p>'}`;
     $('stPost').onchange = e => { statsF.post = e.target.value; paintStats(); };
     $('stType').onchange = e => { statsF.type = e.target.value; paintStats(); };
   }
