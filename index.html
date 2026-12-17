@@ -550,7 +550,7 @@
         <p class="poem${long ? ' clamp' : ''}">${poemHtml(p.text)}</p>
         ${long ? `<button class="more" data-more>Devamını oku</button>` : ''}
         <div class="foot">
-          <span class="date">${fmt(p.date)}<span class="views"></span></span>
+          <span class="date">${fmt(p.date)}</span>
           <div class="acts">
             <button class="act" data-img="${esc(p.id)}">Görsel</button>
             <button class="act" data-share="${esc(p.id)}">Paylaş</button>
@@ -1092,8 +1092,9 @@
       .catch(() => '')
       .then(c => { try { sessionStorage.setItem(GEO_KEY, c); } catch(_){} return c; });
   }
-  function logEvent(pid, type){
+  async function logEvent(pid, type){
     if (!db || token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
+    if (await hiddenNet()) return;
     Promise.all([devInfo.catch(() => ''), geoCity()]).then(([dv, loc]) => fs.addDoc(fs.collection(db, 'events'), {post: pid, type, v: visitor, d: device, dv: String(dv || '').slice(0, 100), loc: String(loc || '').slice(0, 60), at: fs.serverTimestamp()}))
       .catch(err => console.warn('olay kaydedilemedi', err));
   }
@@ -1111,9 +1112,6 @@
         s.forEach(d => { const x = d.data({serverTimestamps:'estimate'}); (c[x.post] ||= []).push({id:d.id, name:x.name, text:x.text, at: x.at ? x.at.toDate() : new Date()}); });
         comments = c; paintSocial();
       }, err => console.warn('yorumlar okunamadı', err));
-      fs.onSnapshot(fs.collection(db, 'views'), s => {
-        const v = {}; s.forEach(d => v[d.id] = d.data().n || 0); views = v; paintSocial();
-      }, err => console.warn('okunmalar okunamadı', err));
       pendingReads.splice(0).forEach(countRead);
     } catch(e){ console.warn('Firebase yüklenemedi', e); }
   }
@@ -1123,10 +1121,40 @@
   let views = {};
   const pendingReads = [], readTimers = new Map();
   const readLog = (() => { try { return JSON.parse(localStorage.getItem(READ_KEY)) || {}; } catch(_){ return {}; } })();
+  // --- sahibin interneti: bu bağlantılardan gelen okuma/olay sayılmaz. IP saklanmaz, yalnız tuzlu özeti (config/hidden.h) ---
+  const IP_SALT = 'siir-sitesi:ip:v1:';
+  let netP = null;
+  async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(IP_SALT + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  function v6prefix(ip){ // IPv6'nın ilk 64 biti (cihaz kısmı sık değişir)
+    let [a, b = ''] = ip.toLowerCase().split('::'); const A = a ? a.split(':') : [], B = b ? b.split(':') : [];
+    const full = ip.includes('::') ? [...A, ...Array(8 - A.length - B.length).fill('0'), ...B] : A;
+    return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+  }
+  async function netKeys(){ // bu bağlantının özetleri
+    const get = async url => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3000);
+      try { const r = await fetch(url, {signal: ac.signal, credentials:'omit', referrerPolicy:'no-referrer'}); return r.ok ? (await r.json()).ip : ''; } catch(_){ return ''; } finally { clearTimeout(t); } };
+    const [v4, v6] = await Promise.all([get('https://api.ipify.org?format=json'), get('https://api6.ipify.org?format=json')]);
+    const keys = [];
+    if (v4 && !v4.includes(':')) keys.push(await sha(v4));
+    if (v6 && v6.includes(':')) keys.push(await sha(v6prefix(v6)));
+    return keys;
+  }
+  function hiddenNet(){ // true: bu bağlantı sahibin, sayma
+    if (netP) return netP;
+    return netP = (async () => {
+      try {
+        const [keys, cfg] = await Promise.all([netKeys(), fs.getDoc(fs.doc(db, 'config', 'hidden'))]);
+        const h = cfg.exists() ? (cfg.data().h || []) : [];
+        return keys.some(k => h.includes(k));
+      } catch(_){ return false; }
+    })();
+  }
+
   async function countRead(pid){
     if (token || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
     if (Date.now() - (readLog[pid] || 0) < READ_GAP) return;
     if (!db){ if (!pendingReads.includes(pid)) pendingReads.push(pid); return; }
+    if (await hiddenNet()) return;
     readLog[pid] = Date.now(); localStorage.setItem(READ_KEY, JSON.stringify(readLog));
     try { await fs.setDoc(fs.doc(db, 'views', pid), {n: fs.increment(1)}, {merge:true}); logEvent(pid, 'read'); }
     catch(err){ delete readLog[pid]; localStorage.setItem(READ_KEY, JSON.stringify(readLog)); }
@@ -1153,9 +1181,6 @@
         b.classList.toggle('on', mine === k); b.setAttribute('aria-pressed', mine === k);
       }
       el.querySelector('.ctog .n').textContent = cs.length ? `(${cs.length})` : '';
-      const vn = views[pid] || 0;
-      const vEl = el.closest('.post').querySelector('.views');
-      if (vEl) vEl.textContent = vn ? ` · ${vn.toLocaleString('tr-TR')} okunma` : '';
       const list = el.querySelector('.clist'), sig = cs.map(c => c.id).join() + '|' + (token ? 1 : 0);
       if (list.dataset.sig !== sig){
         list.dataset.sig = sig;
@@ -1209,7 +1234,7 @@
 
   // --- istatistik penceresi (yalnız sahip; Google girişi amtefeakn ile) ---
   const EV_NAME = {read:'Okudu', up:'Beğendi', down:'Beğenmedi', cancel:'Oyunu geri aldı', comment:'Yorum yazdı'};
-  let statsEv = null, statsF = {post:'', type:''};
+  let statsEv = null, statsF = {post:'', type:''}, statsNet = {h:[], keys:[]};
   const fullTime = d => d.toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric', weekday:'short'}) + ' · ' + d.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
   const postName = pid => { const p = posts.find(x => x.id === pid); return p ? (p.title || p.text.split('\n').find(s => s.trim()) || 'adsız') : '(silinmiş şiir)'; };
   async function loadStats(){
@@ -1218,7 +1243,14 @@
     if (!db){ box.innerHTML = '<p class="msg">Bağlantı kurulamadı, sayfayı yenile.</p>'; return; }
     try {
       await adminAuth();
-      const s = await fs.getDocs(fs.query(fs.collection(db, 'events'), fs.orderBy('at', 'desc'), fs.limit(2000)));
+      const [s, vs, cfg, keys] = await Promise.all([
+        fs.getDocs(fs.query(fs.collection(db, 'events'), fs.orderBy('at', 'desc'), fs.limit(2000))),
+        fs.getDocs(fs.collection(db, 'views')),
+        fs.getDoc(fs.doc(db, 'config', 'hidden')),
+        netKeys()
+      ]);
+      views = {}; vs.forEach(d => views[d.id] = d.data().n || 0);
+      statsNet = {h: cfg.exists() ? (cfg.data().h || []) : [], keys};
       statsEv = [];
       s.forEach(d => { const x = d.data(); if (x.at) statsEv.push({post:x.post, type:x.type, v:x.v, d:x.d, dv:x.dv, loc:x.loc, at:x.at.toDate()}); });
       paintStats();
@@ -1241,7 +1273,11 @@
     }).join('');
     const list = all.filter(e => (!statsF.post || e.post === statsF.post) && (!statsF.type || e.type === statsF.type));
     const opt = (val, txt, cur) => `<option value="${esc(val)}"${val === cur ? ' selected' : ''}>${esc(txt)}</option>`;
+    const netOn = statsNet.keys.length && statsNet.keys.every(k => statsNet.h.includes(k));
     box.innerHTML = `
+      <p class="lead">${statsNet.keys.length ? (netOn ? '✓ Şu an bağlı olduğun internetten gelen okumalar sayılmıyor.' : 'Şu an bağlı olduğun internetten gelen okumalar <b>sayılıyor</b>.') : 'İnternet adresin öğrenilemedi.'}
+        ${statsNet.keys.length ? `<button type="button" class="act" id="stNet">${netOn ? 'yeniden say' : 'bu interneti sayma'}</button>` : ''}
+        ${statsNet.h.length ? `<span style="white-space:nowrap">· sayılmayan internet: ${statsNet.h.length}</span>` : ''}</p>
       <table class="st-sum"><thead><tr><th>Şiir</th><th>Okunma</th><th>Beğeni</th><th>Beğenmeme</th><th>Yorum</th><th>Son hareket</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="st-f">
         <select id="stPost" aria-label="şiir">${opt('', 'Tüm şiirler', statsF.post)}${ids.map(id => opt(id, postName(id).slice(0, 50), statsF.post)).join('')}</select>
@@ -1252,6 +1288,13 @@
         <div class="st-ev"><span class="t">${esc(fullTime(e.at))}</span><span class="k">${EV_NAME[e.type] || esc(e.type)}</span>
         <span class="x">${esc(postName(e.post))}${e.text ? ` — <i>${esc(e.text.slice(0, 140))}</i>` : ''}</span>
         ${e.v ? `<span class="v">ziyaretçi ${esc(e.v)} · ${e.dv ? esc(e.dv) : (e.d === 'm' ? 'telefon' : 'bilgisayar')}${e.loc ? ` · ${esc(e.loc)} (tahmini)` : ''}</span>` : ''}</div>`).join('') : '<p class="cnone">Henüz kayıt yok.</p>'}`;
+    if ($('stNet')) $('stNet').onclick = async () => {
+      const b = $('stNet'); b.disabled = true;
+      const h = netOn ? statsNet.h.filter(x => !statsNet.keys.includes(x)) : [...new Set([...statsNet.h, ...statsNet.keys])];
+      try { await fs.setDoc(fs.doc(db, 'config', 'hidden'), {h}); statsNet.h = h; netP = null; toast(netOn ? 'Bu internet yeniden sayılacak.' : 'Bu internetten gelen okumalar artık sayılmayacak.'); }
+      catch(err){ toast('Kaydedilemedi.'); }
+      paintStats();
+    };
     $('stPost').onchange = e => { statsF.post = e.target.value; paintStats(); };
     $('stType').onchange = e => { statsF.type = e.target.value; paintStats(); };
   }
